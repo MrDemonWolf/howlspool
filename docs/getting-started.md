@@ -50,7 +50,7 @@ The editor shows the design itself. The print review includes the extra blank fe
 1. Choose **Assets → Import Images** and select PNG, JPEG or HEIC files. HowlSpool makes grayscale copies for printing and keeps them in a local library on this Mac.
 2. Open any starter and choose **Image or logo → Choose Artwork**. Select an imported image or one of the built-in stamps. Set size, position and print style.
 3. For more control, use **Custom layout** and add text, divider and image blocks. Move them up or down to change the order. Select a saved image for each image block.
-4. Review the strip at **Fit** or **2×**. Narrow windows have **Edit**, **Format** and **Preview** tabs. In a wide window, **Preview Only** hides the editor temporarily.
+4. Review the strip. The preview fits the available width automatically. Narrow windows have **Edit**, **Format** and **Preview** tabs. In a wide window, **Preview Only** hides the editor temporarily.
 
 Save a template when you want to reuse the design. Saved layouts keep their own copies of applied images, so removing an image from Assets does not remove it from an existing layout.
 

@@ -22,4 +22,4 @@ Bulletin uses a compact, left-aligned masthead and a heavier rule. Use it when t
 
 ![Bulletin newspaper strip with a left-aligned masthead and a thick rule](../assets/news-bulletin.png)
 
-Choose **Fit** to see the full width or **2×** to check small type, then review one copy before printing. Zoom only changes the preview. The strips above are digital renders at 384 dots wide. Check type legibility on your CTP500TL before printing a batch.
+The preview automatically fits the full width of the paper. The strips above are digital renders at 384 dots wide. Review one copy and check type legibility on your CTP500TL before printing a batch.

@@ -17,7 +17,6 @@ struct PreviewPane: View {
     let issue: String?
     var isUpdating = false
     var title = "Paper Preview"
-    @State private var zoomed = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,33 +26,22 @@ struct PreviewPane: View {
                     ProgressView().controlSize(.small).accessibilityLabel("Updating preview")
                 }
                 Spacer(minLength: 0)
-                Picker("Preview scale", selection: $zoomed) {
-                    Text("Fit").tag(false)
-                    Text("2×").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 92)
-                .disabled(raster == nil)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
             if let raster {
-                GeometryReader { geometry in
-                    let available = max(1, geometry.size.width - 44)
-                    ScrollView(zoomed ? [.horizontal, .vertical] : .vertical) {
-                        VStack(spacing: 16) {
-                            PaperStrip(raster: raster)
-                                .frame(width: zoomed ? 768 : min(384, available))
-                            ForEach(raster.warnings, id: \.self) { warning in
-                                Label(warning, systemImage: "exclamationmark.triangle")
-                                    .font(.callout).frame(maxWidth: min(384, available))
-                            }
+                ScrollView {
+                    VStack(spacing: 16) {
+                        PaperStrip(raster: raster)
+                        ForEach(raster.warnings, id: \.self) { warning in
+                            Label(warning, systemImage: "exclamationmark.triangle")
+                                .font(.callout)
                         }
-                        .frame(minWidth: available)
-                        .padding(.horizontal, 22)
-                        .padding(.vertical, 20)
                     }
+                    .frame(maxWidth: CGFloat(raster.width))
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 20)
                 }
                 Divider()
                 HStack {
