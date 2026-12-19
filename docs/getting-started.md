@@ -1,0 +1,80 @@
+# Set up the printer
+
+HowlSpool connects to the CTP500TL from macOS. Set up the roll, select your printer and review one short test print before printing a template. You can also check the hardware with the official CorePrint mobile app.
+
+## Prepare the roll
+
+1. Charge the printer. Check the model label and use a compatible thermal roll. For the first test, choose plain paper over adhesive stock.
+2. Open the lid, match the roll direction to the diagram inside, pull about an inch of paper past the slot and close the lid. Leave the outlet clear.
+3. Hold the power button for about three seconds. A flashing green light indicates pairing mode. Only one device should be connected at a time.
+
+## Check with CorePrint
+
+1. Use the [official download page](https://www.coreinnovationsinc.com/drivers/) to get CorePrint for [iPhone](https://apps.apple.com/us/app/coreprint/id6745878149) or [Android](https://play.google.com/store/apps/details?id=com.coreprint). Older instructions can mention InstaPrint.
+2. Turn on Bluetooth and grant the app permission. In CorePrint, choose **Auto Connect → Mini Printer** and select your device. If several have similar names, power off the others or compare the label privately.
+3. Use the photo or image option to select [Hello World](../assets/hello-world.png). Keep the proportions, check the preview and print one copy. A single short line should be readable. CorePrint may add its own margins or rescale the file.
+4. Disconnect CorePrint before switching hosts. Avoid sharing a screenshot with your printer address, serial number or messages.
+
+The [2025 quick start guide](https://manuals.plus/m/ca076ead508123df907158e581b4d311addb8cbabb63e38c32b5d371d4b88f90) covers loading and indicators. The [vendor troubleshooting guide](https://www.coreinnovationsinc.com/drivers/) covers charging, paper direction and Bluetooth. Both were checked on 19 December 2026.
+
+## Print from HowlSpool on Mac
+
+Open the signed local build from the project workspace. From the repository root with Xcode and the MrDemonWolf signing identity installed, run `./script/build_and_run.sh`. See the [release plan](plan.md#download-and-release-gate) for distribution status.
+
+1. Open **Printer Setup** and choose **Scan for Printers**. When macOS prompts for Bluetooth access, allow HowlSpool if you want it to connect.
+2. Choose your CTP500TL. Stop CorePrint on other devices before using HowlSpool.
+3. Choose **Review Test Print**. Check the Hello World preview and select **Print One Copy**.
+4. Check the paper after the app reports the job was sent. If the app reports an interrupted job, look at the output and wait for the printer to stop before approving another copy.
+5. Pick a starter template. Edit the content and typefaces, then use **Save Template** to keep a local copy. **Review Print** uses the latest visible pixels. [Compare the layouts](templates.md)
+
+## Use your own images
+
+1. Choose **Assets → Import Images** and select PNG, JPEG or HEIC files. HowlSpool makes grayscale copies for printing and keeps them in a local library on this Mac.
+2. Open any starter and choose **Image or logo → Choose Artwork**. Select an imported image or one of the built-in stamps. Set size, position and print style.
+3. For more control, use **Custom layout** and add text, divider and image blocks. Move them up or down to change the order. Select a saved image for each image block.
+4. Review the strip at **Fit** or **2×**. Narrow windows use separate **Edit** and **Preview** tabs. In a wide window, **Preview Only** hides the editor temporarily.
+
+Save a template when you want to reuse the design. Saved layouts keep their own copies of applied images, so removing an image from Assets does not remove it from an existing layout.
+
+## Why the Mac can look disconnected
+
+A paired Bluetooth device can appear idle in System Settings. The successful test opened a separate Bluetooth Low Energy connection, asked for status and sent one image. No system printer queue was required. The printer stayed connected for two minutes without pings in a separate check.
+
+HowlSpool remembers your selected printer and opens a connection when you approve a job. The [Mac test record](printer.md) documents the Bluetooth profile and what it has demonstrated.
+
+## Troubleshooting
+
+| Symptom | Try this |
+| --- | --- |
+| No printer in the list | Wake it and keep it close. Release the connection on the other device. Check Bluetooth permission for the app, then scan again. |
+| Paired but no output | Confirm the correct device in CorePrint. A Mac serial port alone is inconclusive. Skip the CTP800BD shipping-printer driver. |
+| Blank or pale strip | Check the thermal side, charge and roll type. Use the app's normal contrast first. |
+| Red light, hot housing or obstructed feed | Stop. Check the lid and paper. Let the printer cool before another attempt. Never touch the print head. |
+| Half a print or uncertain result | Inspect the paper and wait for motion to stop. Retry manually only after confirming what came out. |
+
+## Compare typefaces
+
+![Hello World in Helvetica Bold, Montserrat Bold, Georgia Bold and Menlo Bold](../assets/font-sampler.png)
+
+[Save the four-font strip](../assets/font-sampler.png) at its original 384 × 448 size. All four examples use Core Text size 46 at one pixel per dot. The Mac draws the letters before sending the image. No fonts need installing on the printer.
+
+| Face | Width of Hello World | Suggested use |
+| --- | ---: | --- |
+| Helvetica Bold | 248 dots | Short notes. This was the one physical test. |
+| Montserrat Bold | 276 dots | Titles and branding |
+| Georgia Bold | 290 dots | A newspaper headline |
+| Menlo Bold | 298 dots | Amounts and aligned receipt columns |
+
+These are measured digital samples. The last three are pending a paper check. Allow room for accented characters and long names. A heavy headline can work well where a fine serif, small type or low-contrast photo loses detail.
+
+## Try another Mac font
+
+With Swift installed, open Terminal in the folder containing [font-proof.swift](font-proof.swift). In the repository this is `docs/`. In the unzipped guide it sits next to `index.html`.
+
+```bash
+swift font-proof.swift AvenirNext-DemiBold
+```
+
+The example saves a temporary 384 × 64 PNG and prints its path. Open that file in Preview. Copy it somewhere permanent to keep it. To try another face, use its exact PostScript name from Font Book. For example, try `Georgia-Bold` or `Courier-Bold`.
+
+The sample keeps the phrase and size fixed for comparison. It stops on a missing font, missing letters or a line that crosses the margins. It has no Bluetooth code and uses no paper.

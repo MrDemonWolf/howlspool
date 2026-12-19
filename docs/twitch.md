@@ -1,0 +1,69 @@
+# Twitch prints
+
+HowlSpool listens for Twitch events on the Mac. You can design and test a ticket before connecting an account.
+
+The official event and authorization references below were checked **19 December 2026**. Confidence is high in the documented mappings. No account was registered, authorized or tested.
+
+## Pick a layout and test it
+
+1. Open **Twitch Prints** and choose an **Event**. Select **Classic**, **Compact** or **Headline** under **Ticket layout**.
+2. Add an optional headline and footer. To carry branding into the ticket, choose the fonts and artwork from a saved starter template. The preview uses sample event data and updates as you edit.
+3. With a printer selected, choose **Review Test Print**. Check the preview and choose **Print One Copy** to send the sample. This works without a Twitch account.
+4. Enable only the events you want to receive. Use a reward ID for a specific reward, a minimum count for Bits, gifts or raids, and viewer-name or message controls where available.
+5. When Twitch is listening, use **Review** or **Reject** for each waiting ticket. **Stop Twitch** clears the waiting list and stops intake. Closing the window or putting the Mac to sleep stops the listener.
+
+## Connect an account
+
+Use a Twitch application registered as **Public**. Register `http://localhost:42813/callback` as its redirect URI and paste the public **Client ID** into HowlSpool. **Connect Twitch** opens the system browser for consent. Use **Unlink** to remove credentials held by this app. Keep client secrets out of HowlSpool. [Twitch app registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Desktop OAuth flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/)
+
+## Event map
+
+Use the broadcaster's user ID as `broadcaster_user_id` except for raids. Request only the read scopes for enabled rules. Versions below are strings in subscription requests. See Twitch's [Channel Points](https://dev.twitch.tv/docs/eventsub/reference/channel-points), [channel events](https://dev.twitch.tv/docs/eventsub/reference/channel) and [current scopes](https://dev.twitch.tv/docs/authentication/scopes/).
+
+| Rule | EventSub type | Version | Required scope for this design |
+| --- | --- | --- | --- |
+| Custom reward | `channel.channel_points_custom_reward_redemption.add` | 1 | `channel:read:redemptions` |
+| Reward status changes | `channel.channel_points_custom_reward_redemption.update` | 1 | `channel:read:redemptions` |
+| Automatic reward | `channel.channel_points_automatic_reward_redemption.add` | 2 | `channel:read:redemptions` |
+| Bits used | `channel.bits.use` | 1 | `bits:read` |
+| Cheers only, alternative | `channel.cheer` | 1 | `bits:read` |
+| New subscription | `channel.subscribe` | 1 | `channel:read:subscriptions` |
+| Gift batch | `channel.subscription.gift` | 1 | `channel:read:subscriptions` |
+| Shared resubscription | `channel.subscription.message` | 1 | `channel:read:subscriptions` |
+| Incoming raid | `channel.raid` | 1 | No additional scope. WebSockets still require a user token. |
+
+### Choose one print per action
+
+- **Rewards.** Filter custom events by optional `reward_id` for one rule, or allowlist IDs locally. Key by redemption ID. Include already-fulfilled adds for rewards that skip Twitch's queue. Updates cancel waiting jobs or change their status without creating another print. Retain a short cancellation record for out-of-order delivery. Automatic v2 uses its own reward types. `channel:manage:redemptions` is an alternative for these subscriptions, but exceeds read-only needs. [Only the creating app can update unfulfilled redemptions](https://dev.twitch.tv/docs/api/reference/channel-points). Rejecting a print locally does not refund points.
+- **Bits.** Prefer `channel.bits.use` with allowlisted subtypes, initially `cheer`. This event covers Bits spent on power-ups, which automatic reward v2 excludes. Extension transactions are excluded. For a dedicated Cheers rule, `channel.cheer` is an alternative with anonymous-event fields. Never enable both for the same activity. Unknown subtypes go to review.
+- **Subscriptions.** Ignore `is_gift=true` on `channel.subscribe`. Print one aggregate ticket from `channel.subscription.gift` using `total`, never one per recipient. Respect anonymous or missing identities. A shared resub can have empty text. Keep it distinct from a new sub and suppress or review overlapping new-sub/resub notices for the same viewer. Automatic recurring renewals are not a reliable print event.
+- **Raids.** Set only `to_broadcaster_user_id` for incoming raids. Include the source channel and viewer count on one ticket. Never multiply copies by viewers, Bits, months or gifts.
+
+## Authentication and delivery
+
+**Local path.** After owner approval, [register](https://dev.twitch.tv/docs/authentication/register-app/) a public client. Use the system browser with Twitch's [authorization code flow with PKCE](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/), S256, fresh verifier and random single-use state. Validate the exact callback and state. Test a registered [localhost redirect](https://dev.twitch.tv/docs/api/get-started/) with a short-lived, loopback-only listener, closed on success, failure or timeout. Confirm the redirect and sandbox entitlements with a signed build. No embedded client secret or hosted callback. Reserve device code for an input-constrained client.
+
+Store tokens in Keychain, isolated from tests. [Validate](https://dev.twitch.tv/docs/authentication/validate-tokens/) at startup and hourly. Match client, broadcaster and scopes. [Refresh](https://dev.twitch.tv/docs/authentication/refresh-tokens/) serially on expiry or 401, save rotated tokens, retry the API call once and request sign-in if invalid. Stop on revocation, invalidate pending approvals and clear credentials on unlink. Never log tokens, callback URLs or raw viewer payloads.
+
+**Account check.** Twitch documents refreshing a public-client token without a client secret. Verify consent, refresh and reconnection with the registered public client before relying on a long stream. If refresh fails, the app pauses intake until the broadcaster signs in again. [Refreshing Twitch tokens](https://dev.twitch.tv/docs/authentication/refresh-tokens/)
+
+| Lifecycle | Local WebSocket | Hosted webhook, deferred |
+| --- | --- | --- |
+| Start | Open `wss://eventsub.wss.twitch.tv/ws`. After `session_welcome`, POST to `/helix/eventsub/subscriptions` with user Bearer token, matching Client-Id and session ID. Create the first subscription within the default 10 seconds. | Requires a public HTTPS callback on port 443, server-held secrets and an app token after any required broadcaster grants. Verify the signed challenge, return its exact text as plain text. |
+| Healthy | Receive notifications and keepalives. Answer protocol Ping with Pong. Never send app heartbeat or subscription JSON on the socket. Reset the inactivity timer on notifications or keepalives only. | Before processing, verify HMAC-SHA256 over message ID + timestamp + raw body using the webhook secret and constant-time comparison. Check freshness and deduplicate. Accept valid messages promptly with 2xx, process later. |
+| Interrupted | On `session_reconnect`, immediately use Twitch's unchanged reconnect URL. Keep the old socket until the new welcome, then close it within the 30-second grace period. Subscriptions transfer. For an actual loss or missing keepalive, reconnect with capped jittered backoff and recreate subscriptions. | Retries can duplicate deliveries. Repeated failures risk revocation. Handle revocations, alert the user and reconcile subscriptions. Requires secure retention and authenticated delivery to a local Mac. |
+| Closed or asleep | Quit stops intake. Sleep or lost network can create gaps with no replay. Show when listening stopped. Closing the last window should disarm unless a visible background mode is explicitly chosen later. | A live server can receive events with the app closed. Paper still requires an awake connected host. Do not flush old alerts to the printer on wake. |
+
+Twitch documents [transport and token requirements](https://dev.twitch.tv/docs/api/reference/eventsub), [WebSocket lifecycle](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/), [webhook verification](https://dev.twitch.tv/docs/eventsub/handling-webhook-events/) and [subscription costs](https://dev.twitch.tv/docs/eventsub/manage-subscriptions/). Reconcile already-active subscriptions on conflict, honor rate-limit reset headers, surface denied scopes and handle revocations by reason. The local option keeps event data on the broadcaster's Mac and avoids new infrastructure.
+
+## Paper and privacy limits
+
+These limits apply to live Twitch intake. The manual sample preview remains available when intake is off.
+
+1. **Off by default.** Enable events individually and connect for each session. Choose a layout and a reward ID or threshold where available. Every live ticket requires review. Automatic printing is a future capability.
+2. **Reject stale or repeated messages.** Follow [Twitch replay guidance](https://dev.twitch.tv/docs/eventsub/). Reject timestamps over ten minutes old, malformed or implausibly ahead. Keep a bounded local 15-minute record of processed message IDs and applicable event IDs across reconnects and restarts. Record acceptance before dispatch. If a limit or persistence failure prevents safe deduplication, pause. Never replay an interrupted print automatically.
+3. **Bound the queue.** One job active, five waiting, one copy each. Start at three Twitch prints per rolling minute and fifteen per hour, 30 seconds per rule and 60 seconds per viewer. Use a shared bucket for anonymous events. Cap each at 320 rows including feed (about 41 mm at nominal pitch). Expire pending approvals after two minutes. Enforce limits at intake and dispatch. Summarize or discard excess on screen without automatic catch-up.
+4. **Treat every name and message as untrusted.** Bound input bytes before parsing, normalize Unicode, remove unsafe controls and direction overrides, collapse whitespace and limit viewer messages to 80 grapheme clusters. The short raster limit still applies. Text stays literal and never loads remote images or URLs. Hide viewer names and messages by default.
+5. **Keep control on the Mac.** Preview the exact frozen raster. Approve, reject, pause, clear and stop must remain accessible. Stop blocks new writes and clears waiting Twitch jobs. Already-buffered paper may still move. Disconnects, heat warnings, unknown state or a changed printer disarm automatic output. Require fresh review after recovery.
+
+[Mock and account checks](plan.md) precede any live print. A webhook would require a separate decision about offline intake, hosting, privacy, retention and cost.

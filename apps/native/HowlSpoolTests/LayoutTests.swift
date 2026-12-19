@@ -1,0 +1,235 @@
+//
+//  LayoutTests.swift
+//  HowlSpool
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
+import CoreGraphics
+import Foundation
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+@testable import HowlSpool
+
+@Suite("Layout and preview")
+struct LayoutTests {
+    @Test(arguments: LayoutTemplate.Kind.allCases)
+    func starterPreviewMatchesThePackedRaster(kind: LayoutTemplate.Kind) throws {
+        let template = LayoutTemplate.starter(kind)
+        let raster = try LayoutRenderer.render(template)
+        try verifyPreview(raster)
+        #expect(raster.height <= PrinterProtocol.maxContentRows)
+        #expect(raster.rows.allSatisfy { row in
+            row.prefix(2).allSatisfy { $0 == 0 } && row.suffix(2).allSatisfy { $0 == 0 }
+        })
+    }
+
+    @Test func newLayoutsPreserveTheirReadingOrder() throws {
+        let research = try LayoutRenderer.render(.starter(.research))
+        #expect(research.transcript.components(separatedBy: "\n").filter {
+            ["Finding", "Evidence", "Next step"].contains($0)
+        } == ["Finding", "Evidence", "Next step"])
+
+        let news = try LayoutRenderer.render(.starter(.news))
+        #expect(news.transcript.hasPrefix("THE HOWL\n19 Dec 2026\nFirst print rolls out\n"))
+
+        let invoice = try LayoutRenderer.render(.starter(.invoice))
+        #expect(invoice.transcript.contains("Layout design: 42.00\nProof strip: 8.50\nTotal (USD): 50.50"))
+        #expect(invoice.transcript.contains("From: Studio North\nTo: Pine Press"))
+        #expect(Set([research.rows, news.rows, invoice.rows]).count == 3)
+    }
+
+    @Test func newspaperStylesChangeTheRasterWhileKeepingTheStory() throws {
+        var story = LayoutTemplate.starter(.news)
+        let original = try LayoutRenderer.render(story)
+        story.newsStyle = .classic
+        #expect(try LayoutRenderer.render(story).rows == original.rows)
+        story.details?.followUp = "A short deck"
+        let styles = try NewsStyle.allCases.map { style in
+            story.newsStyle = style
+            let raster = try LayoutRenderer.render(story)
+            #expect(raster.transcript.contains("First print rolls out\nA short deck\nBy: Workshop desk"))
+            try verifyPreview(raster)
+            return raster.rows
+        }
+        #expect(Set(styles).count == NewsStyle.allCases.count)
+    }
+
+    @Test func testPrintHasTheProvenPaperDimensions() throws {
+        let raster = try LayoutRenderer.testPrint()
+        #expect(raster.width == 384)
+        #expect(raster.height == 64)
+        try verifyPreview(raster)
+    }
+
+    @Test func customBlocksRenderInTheirChosenOrder() throws {
+        let bundle = Bundle(for: LayoutFixture.self)
+        let source = try #require(bundle.url(forResource: "hello-world", withExtension: "png"))
+        let image = try LayoutRenderer.importPhoto(source)
+        var template = LayoutTemplate.starter(.custom)
+        template.blocks = [
+            LayoutBlock(kind: .text, text: "Title"),
+            LayoutBlock(kind: .image, artwork: LayoutArtwork(name: "Sample mark", png: image)),
+            LayoutBlock(kind: .divider),
+            LayoutBlock(kind: .text, text: "End")
+        ]
+        let original = try LayoutRenderer.render(template)
+        #expect(original.transcript == "Title\nImage: Sample mark\nEnd")
+        template.blocks?.swapAt(0, 3)
+        let reordered = try LayoutRenderer.render(template)
+        #expect(reordered.transcript == "End\nImage: Sample mark\nTitle")
+        #expect(reordered.rows != original.rows)
+        try verifyPreview(reordered)
+    }
+
+    @Test func streamTicketsUseTheShorterPaperLimit() throws {
+        let ticket = try StreamTicketLayout.render(heading: "Raid", body: "A raid brought 12 viewers.")
+        #expect(ticket.height + PrinterProtocol.tearRows <= 320)
+        #expect(throws: (any Error).self) {
+            try StreamTicketLayout.render(heading: "Raid", body: String(repeating: "One line of text.\n", count: 9))
+        }
+    }
+
+    @Test func fontSelectionChangesTheDotsAndMissingFacesWarn() throws {
+        var template = LayoutTemplate.starter(.note)
+        template.titleFont.postScriptName = "Menlo-Bold"
+        let menlo = try LayoutRenderer.render(template)
+        template.titleFont.postScriptName = "Georgia-Bold"
+        let georgia = try LayoutRenderer.render(template)
+        #expect(georgia.rows != menlo.rows)
+        #expect(menlo.warnings.isEmpty)
+        #expect(georgia.warnings.isEmpty)
+
+        let fallback = try LayoutRenderer.render(.starter(.note))
+        template.titleFont.postScriptName = "HowlSpool-NonexistentFace"
+        let missing = try LayoutRenderer.render(template)
+        #expect(missing.warnings.contains { $0.contains(template.titleFont.postScriptName) })
+        #expect(missing.rows == fallback.rows)
+    }
+
+    @Test func blocksBlankAndOverlongLayouts() {
+        var template = LayoutTemplate.starter(.note)
+        template.title = ""
+        template.body = ""
+        #expect(throws: LayoutError.self) { try LayoutRenderer.render(template) }
+
+        template.body = String(repeating: "A line of text\n", count: 100)
+        #expect(throws: LayoutError.self) { try LayoutRenderer.render(template) }
+    }
+
+    @Test(arguments: ["-1", "3,50", "7.123", "12345678.00"])
+    func rejectsUnsupportedReceiptAmounts(amount: String) {
+        var template = LayoutTemplate.starter(.receipt)
+        template.items[0].amount = amount
+        #expect(throws: LayoutError.self) { try LayoutRenderer.render(template) }
+    }
+
+    @Test func currencyControlsTheAllowedFraction() throws {
+        var template = LayoutTemplate.starter(.receipt)
+        template.items = [LayoutItem(name: "Coffee", amount: "1.125")]
+        template.currencyCode = "KWD"
+        try verifyPreview(LayoutRenderer.render(template))
+        template.currencyCode = "JPY"
+        #expect(throws: LayoutError.self) { try LayoutRenderer.render(template) }
+        template.items[0].amount = "160"
+        try verifyPreview(LayoutRenderer.render(template))
+    }
+
+    @Test func transparentPhotoImportsAsWhiteAndDamagedFileIsRejected() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".png")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let context = try #require(CGContext(
+            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.clear(CGRect(x: 0, y: 0, width: 8, height: 8))
+        context.setFillColor(gray: 0, alpha: 1)
+        context.fill(CGRect(x: 4, y: 0, width: 4, height: 8))
+        let original = try #require(context.makeImage())
+        let destination = try #require(CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, original, nil)
+        try #require(CGImageDestinationFinalize(destination))
+
+        let normalized = try LayoutRenderer.importPhoto(file)
+        let source = try #require(CGImageSourceCreateWithData(normalized as CFData, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        try #require(image.width == 8 && image.height == 8)
+        #expect(try grayPixels(in: image).prefix(8) == Data([255, 255, 255, 255, 0, 0, 0, 0]))
+
+        var template = LayoutTemplate.starter(.photo)
+        template.photo = normalized
+        try verifyPreview(LayoutRenderer.render(template))
+        try Data("not a PNG".utf8).write(to: file)
+        #expect(throws: LayoutError.self) { try LayoutRenderer.importPhoto(file) }
+    }
+
+    private func verifyPreview(_ raster: LayoutRaster) throws {
+        try #require(raster.width == 384)
+        try #require((1...PrinterProtocol.maxContentRows).contains(raster.height))
+        try #require(raster.image.width == raster.width)
+        try #require(raster.image.height == raster.height)
+        try #require(raster.rows.count == raster.height)
+        try #require(raster.rows.allSatisfy { $0.count == 48 })
+        let expected = raster.rows.flatMap { row in
+            row.flatMap { byte in (0..<8).map { bit in UInt8((byte & (1 << bit)) == 0 ? 255 : 0) } }
+        }
+        let displayed = try grayPixels(in: raster.image)
+        #expect(displayed.contains(0))
+        #expect(displayed.contains(255))
+        #expect(displayed.elementsEqual(expected))
+    }
+}
+
+private final class LayoutFixture {}
+
+@MainActor
+@Suite("Saved templates")
+struct TemplateLibraryTests {
+    @Test func legacyTemplateLoadsWithoutStructuredDetails() throws {
+        let data = Data(#"""
+        {
+          "id": "14E12A03-A6D3-4F90-999E-870E27D7E613",
+          "kind": "note", "name": "Existing note", "title": "Keep this", "body": "Saved already",
+          "titleFont": {"postScriptName": "Helvetica-Bold", "size": 38, "lineSpacing": 4, "alignment": "center"},
+          "bodyFont": {"postScriptName": "Helvetica", "size": 26, "lineSpacing": 4, "alignment": "leading"},
+          "items": [], "currencyCode": "USD", "photoMode": "dithered"
+        }
+        """#.utf8)
+        let template = try JSONDecoder().decode(LayoutTemplate.self, from: data)
+        #expect(template.details == nil)
+        #expect(try LayoutRenderer.render(template).transcript == "Keep this\nSaved already")
+    }
+
+    @Test func savedTemplateReopensWithTheSamePreview() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "templates.json")
+        var template = LayoutTemplate.starter(.receipt)
+        template.name = "Café template"
+        template.titleFont.postScriptName = "Georgia-Bold"
+        template.items.append(LayoutItem(name: "Tea", amount: "2.50"))
+        let library = TemplateLibrary(file: file)
+        try library.save(template)
+        template.items[0].amount = "4.50"
+        try library.save(template)
+
+        let reopened = TemplateLibrary(file: file)
+        let copy = try #require(reopened.templates.first)
+        #expect(reopened.templates.count == 1)
+        #expect(copy == template)
+        #expect(try LayoutRenderer.render(copy).rows == LayoutRenderer.render(template).rows)
+    }
+
+    @Test func unsupportedArchiveIsPreservedOnSave() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let archive = Data(#"{"version":2,"templates":[]}"#.utf8)
+        try archive.write(to: file)
+        let library = TemplateLibrary(file: file)
+
+        #expect(library.loadIssue != nil)
+        #expect(throws: (any Error).self) { try library.save(.starter(.note)) }
+        #expect(try Data(contentsOf: file) == archive)
+    }
+}

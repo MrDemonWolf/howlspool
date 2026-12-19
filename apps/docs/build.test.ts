@@ -1,0 +1,111 @@
+import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempDisposableSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import "./build";
+
+const out = resolve(import.meta.dir, "dist");
+const read = (file: string) => readFileSync(resolve(out, file), "utf8");
+const unzip = (...args: string[]) => execFileSync("unzip", args, { cwd: out, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "download"];
+
+test("all guide links, images and section anchors resolve locally", () => {
+  for (const slug of pages) {
+    const file = slug + ".html";
+    const html = read(file);
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).not.toMatch(/<!--|\.dmg|>undefined</);
+    for (const [, link] of html.matchAll(/(?:href|src)="(?!data:)([^"]+)"/g)) {
+      if (link.startsWith("https://")) continue;
+      const [path, id] = link.split("#");
+      const target = path || file;
+      expect(resolve(out, target).startsWith(out + "/")).toBe(true);
+      expect(existsSync(resolve(out, target)), file + " → " + link).toBe(true);
+      if (id) expect(read(target)).toContain(`id="${id}"`);
+    }
+  }
+  expect(read("twitch.html")).toContain('aria-hidden="true">EventSub type</span>');
+});
+
+test("the four choices match the print-width samples", () => {
+  expect(read("index.html").match(/name="face"/g)).toHaveLength(4);
+  for (const [name, height] of [["hello-world", 64], ["font-sampler", 448]] as const) {
+    const png = readFileSync(resolve(out, `assets/${name}.png`));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([384, height]);
+  }
+});
+
+const canDraw = process.platform === "darwin" && Bun.spawnSync(["xcode-select", "--print-path"]).success;
+test.skipIf(!canDraw)("Swift draws an installed face and rejects silent substitution", () => {
+  using temp = mkdtempDisposableSync(resolve(tmpdir(), "howlspool-test-"));
+  const draw = (name: string) => Bun.spawnSync(["swift", "font-proof.swift", name], {
+    cwd: out, env: { ...process.env, TMPDIR: temp.path },
+  });
+  const sample = draw("Helvetica-Bold");
+  expect(sample.success, sample.stderr.toString()).toBe(true);
+  const [metrics, path] = sample.stdout.toString().trim().split("\n");
+  expect(metrics).toMatch(/^Helvetica-Bold · \d+ dots wide · [1-9]\d* black dots$/);
+  const png = readFileSync(path);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([384, 64]);
+  const missing = draw("HowlSpool-NoSuchFont");
+  expect(missing.success).toBe(false);
+  expect(missing.stderr.toString()).toContain("No exact font match");
+}, 30000);
+
+test("the template gallery includes full-width proofs within the content limit", () => {
+  const gallery = read("templates.html");
+  for (const kind of ["research", "news", "invoice"]) {
+    const path = `assets/template-${kind}.png`;
+    expect(gallery).toContain(`src="${path}"`);
+    const image = readFileSync(resolve(out, path));
+    expect(image.readUInt32BE(16)).toBe(384);
+    expect(image.readUInt32BE(20)).toBeGreaterThan(0);
+    expect(image.readUInt32BE(20)).toBeLessThanOrEqual(448);
+  }
+});
+
+test("offline edition contains all local resources and never links to itself for download", () => {
+  const zip = "HowlSpool-Guide.zip";
+  unzip("-tq", zip);
+  const items = unzip("-Z1", zip).trim().split("\n");
+  expect(items).not.toContain(zip);
+  for (const slug of pages) {
+    const html = unzip("-p", zip, slug + ".html");
+    for (const [, path] of html.matchAll(/(?:href|src)="(?!data:)([^"#]+)(?:#[^"]*)?"/g)) {
+      if (!path.startsWith("https://")) expect(items).toContain(path);
+    }
+  }
+  for (const [, path] of read("styles.css").matchAll(/url\(([^)]+)\)/g)) expect(items).toContain(path);
+  expect(items).toContain("fonts/Montserrat-OFL.txt");
+  expect(items).toContain("fonts/Roboto-OFL.txt");
+});
+
+test("disk downloads match the original files in both editions", () => {
+  const local = read("download.html");
+  const offline = unzip("-p", "HowlSpool-Guide.zip", "download.html");
+  for (const html of [local, offline]) {
+    const downloads = [...html.matchAll(/href="data:[^;]+;base64,([^"]+)" download="([^"]+)"/g)];
+    expect(downloads.map(m => m[2])).toEqual([
+      "hello-world.png", "font-sampler.png", ...(html === local ? ["HowlSpool-Guide.zip"] : []), "HowlSpool-Artwork.zip",
+    ]);
+    for (const [, data, name] of downloads) {
+      const file = resolve(out, name.endsWith(".png") ? "assets" : ".", name);
+      expect(Buffer.from(data, "base64").equals(readFileSync(file)), name).toBe(true);
+    }
+  }
+});
+
+test("the artwork download includes every editable Icon Composer layer", () => {
+  const zip = "HowlSpool-Artwork.zip";
+  unzip("-tq", zip);
+  const items = unzip("-Z1", zip).trim().split("\n");
+  const icon = JSON.parse(unzip("-p", zip, "HowlSpool.icon/icon.json"));
+  expect(icon.groups).toHaveLength(3);
+  for (const group of icon.groups) {
+    for (const layer of group.layers) expect(items).toContain("HowlSpool.icon/Assets/" + layer["image-name"]);
+  }
+  for (const file of ["logo.svg", "logo-mono.svg", "HowlSpool.icns", "HowlSpool-Default.png", "HowlSpool-Dark.png"]) {
+    expect(items).toContain(file);
+  }
+});

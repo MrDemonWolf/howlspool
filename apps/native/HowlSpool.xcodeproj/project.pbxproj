@@ -1,0 +1,581 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		041E06D63230B387587C1F66 /* AssetLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4EFEA04F4EA06DA7D84E0C4 /* AssetLibraryTests.swift */; };
+		14591D6DD953C2A6143AE969 /* TwitchConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F4F44BFA37AA60746D1B2B /* TwitchConnection.swift */; };
+		1685CED2C6C8F0DB8CD98C9C /* hello-world.png in Resources */ = {isa = PBXBuildFile; fileRef = D660BAA6A3B5864A7400EE93 /* hello-world.png */; };
+		174647D0D2AB56BC0C6AB29D /* CustomBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87B0C0A54B7B798DB3276FEB /* CustomBlocks.swift */; };
+		1DB030770574B5B8582EA301 /* TwitchRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E6318F6F410709A72284F0C /* TwitchRulesTests.swift */; };
+		216D24BE65533FE95B750CC8 /* LayoutRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A4FC9FF7E34442459E89074 /* LayoutRenderer.swift */; };
+		38B608678B7DD9128BAFE56C /* NewspaperOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8595507E713435909DAF897B /* NewspaperOptions.swift */; };
+		3E858708E2F22E2BDB6005C9 /* HowlSpool.icon in Resources */ = {isa = PBXBuildFile; fileRef = 9D02E9706D5A5183582424AF /* HowlSpool.icon */; };
+		42CC65F05CA9433215C733D8 /* AssetLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8148043CA4AABE3A50E9A3 /* AssetLibraryView.swift */; };
+		464E8EA8AC556838C7DAA1A5 /* TwitchWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CBF0F6B5377F6425EEA480 /* TwitchWorkspace.swift */; };
+		623179534C2D830B0579C537 /* LayoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02334A32E950647CDBF1A44C /* LayoutTemplate.swift */; };
+		68EAEDD934F7395033BCF24B /* HowlSpoolApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A489F6F38F739E316105049 /* HowlSpoolApp.swift */; };
+		8E7E93242E676D39CF0D2783 /* TemplateLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2099B88E7489CFAEBE6C7E13 /* TemplateLibrary.swift */; };
+		97AA06312F501963A912438A /* WorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 066441161D30D22C31E5D414 /* WorkspaceView.swift */; };
+		A768966E85CF120D2F921A70 /* AssetLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7537E7536DAF0E5C7D049EFD /* AssetLibrary.swift */; };
+		B7E8BFB30533EE86C2931D36 /* NewsStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C31C433BFC845ECC3876386 /* NewsStyle.swift */; };
+		BFDE4F6CDB583B03D9B3A538 /* TwitchAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2325EFFA24FBD0A06099116 /* TwitchAuthorization.swift */; };
+		C6B77BFEE3DE26C4865AED89 /* PrintViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D874D10F9DB236EB8B2EF44 /* PrintViews.swift */; };
+		C7705D4E02191260CDB28629 /* StreamTicketLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF43D066C7830757C473E210 /* StreamTicketLayout.swift */; };
+		CA234B47435A11F45C4A17DF /* BuiltInArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9425061A13C59E4C011ACDA /* BuiltInArtwork.swift */; };
+		CBB42578F68AD4C2419CB4B8 /* TwitchRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 198CFB50EA858988DAF0D611 /* TwitchRules.swift */; };
+		CEFA03C02ED7E71F66D77B5A /* TemplateEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18942425B1CC581862B91106 /* TemplateEditor.swift */; };
+		D2D4AD5866CDD9FA244BE1E9 /* PrinterProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6654D2A50DDBE7403BB093F1 /* PrinterProtocolTests.swift */; };
+		E3CEE73003EC47CF78D49A02 /* PrinterController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C9BB56FEB42DBAF529E756E /* PrinterController.swift */; };
+		E3D6F50480FD7246E1CBDC22 /* TwitchTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8255A715D32CC8959F35F836 /* TwitchTransportTests.swift */; };
+		E696039B56B8A2EEE216B4FE /* PrinterProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6630076DE859D98D08B9DD9 /* PrinterProtocol.swift */; };
+		F49866D213847691544D6C1B /* LayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 858439AC55C9621E7975F1DF /* LayoutTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F33E2A260186FD2CC7EC7301 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 87CD08523B065CD4ACCDD8C0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 02B5D3E6CB58FEAF625976E0;
+			remoteInfo = HowlSpool;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		02334A32E950647CDBF1A44C /* LayoutTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutTemplate.swift; sourceTree = "<group>"; };
+		066441161D30D22C31E5D414 /* WorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceView.swift; sourceTree = "<group>"; };
+		18942425B1CC581862B91106 /* TemplateEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateEditor.swift; sourceTree = "<group>"; };
+		198CFB50EA858988DAF0D611 /* TwitchRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchRules.swift; sourceTree = "<group>"; };
+		2099B88E7489CFAEBE6C7E13 /* TemplateLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateLibrary.swift; sourceTree = "<group>"; };
+		310D270D5CBC59B8799CA191 /* HowlSpoolTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HowlSpoolTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3C9BB56FEB42DBAF529E756E /* PrinterController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinterController.swift; sourceTree = "<group>"; };
+		3D874D10F9DB236EB8B2EF44 /* PrintViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintViews.swift; sourceTree = "<group>"; };
+		44272B7F5889BEFB6EDAB533 /* HowlSpool.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HowlSpool.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A4FC9FF7E34442459E89074 /* LayoutRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutRenderer.swift; sourceTree = "<group>"; };
+		4D8148043CA4AABE3A50E9A3 /* AssetLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetLibraryView.swift; sourceTree = "<group>"; };
+		5C31C433BFC845ECC3876386 /* NewsStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsStyle.swift; sourceTree = "<group>"; };
+		6654D2A50DDBE7403BB093F1 /* PrinterProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinterProtocolTests.swift; sourceTree = "<group>"; };
+		6E6318F6F410709A72284F0C /* TwitchRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchRulesTests.swift; sourceTree = "<group>"; };
+		7537E7536DAF0E5C7D049EFD /* AssetLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetLibrary.swift; sourceTree = "<group>"; };
+		7A489F6F38F739E316105049 /* HowlSpoolApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowlSpoolApp.swift; sourceTree = "<group>"; };
+		8255A715D32CC8959F35F836 /* TwitchTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchTransportTests.swift; sourceTree = "<group>"; };
+		858439AC55C9621E7975F1DF /* LayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutTests.swift; sourceTree = "<group>"; };
+		8595507E713435909DAF897B /* NewspaperOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewspaperOptions.swift; sourceTree = "<group>"; };
+		87B0C0A54B7B798DB3276FEB /* CustomBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomBlocks.swift; sourceTree = "<group>"; };
+		9D02E9706D5A5183582424AF /* HowlSpool.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = HowlSpool.icon; sourceTree = "<group>"; };
+		A9425061A13C59E4C011ACDA /* BuiltInArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltInArtwork.swift; sourceTree = "<group>"; };
+		B4EFEA04F4EA06DA7D84E0C4 /* AssetLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetLibraryTests.swift; sourceTree = "<group>"; };
+		D5F4F44BFA37AA60746D1B2B /* TwitchConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchConnection.swift; sourceTree = "<group>"; };
+		D660BAA6A3B5864A7400EE93 /* hello-world.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "hello-world.png"; sourceTree = "<group>"; };
+		D6630076DE859D98D08B9DD9 /* PrinterProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinterProtocol.swift; sourceTree = "<group>"; };
+		DF43D066C7830757C473E210 /* StreamTicketLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamTicketLayout.swift; sourceTree = "<group>"; };
+		E2325EFFA24FBD0A06099116 /* TwitchAuthorization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchAuthorization.swift; sourceTree = "<group>"; };
+		E7CBF0F6B5377F6425EEA480 /* TwitchWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchWorkspace.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		04BE8B4A3F2777BD98D3B753 /* Stores */ = {
+			isa = PBXGroup;
+			children = (
+				2099B88E7489CFAEBE6C7E13 /* TemplateLibrary.swift */,
+			);
+			path = Stores;
+			sourceTree = "<group>";
+		};
+		194960D007CC7A7538FE8832 /* HowlSpoolTests */ = {
+			isa = PBXGroup;
+			children = (
+				B4EFEA04F4EA06DA7D84E0C4 /* AssetLibraryTests.swift */,
+				858439AC55C9621E7975F1DF /* LayoutTests.swift */,
+				6654D2A50DDBE7403BB093F1 /* PrinterProtocolTests.swift */,
+				6E6318F6F410709A72284F0C /* TwitchRulesTests.swift */,
+				8255A715D32CC8959F35F836 /* TwitchTransportTests.swift */,
+			);
+			path = HowlSpoolTests;
+			sourceTree = "<group>";
+		};
+		3387E8AF6345FC1BD062B7C2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				44272B7F5889BEFB6EDAB533 /* HowlSpool.app */,
+				310D270D5CBC59B8799CA191 /* HowlSpoolTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		359A107EAFFF9965E4BF30C7 = {
+			isa = PBXGroup;
+			children = (
+				457BE4AE7F64B0283C08297C /* assets */,
+				6BD5DDE488C7FFC97F41F0EC /* HowlSpool */,
+				194960D007CC7A7538FE8832 /* HowlSpoolTests */,
+				3387E8AF6345FC1BD062B7C2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		457BE4AE7F64B0283C08297C /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				D660BAA6A3B5864A7400EE93 /* hello-world.png */,
+				9D02E9706D5A5183582424AF /* HowlSpool.icon */,
+			);
+			name = assets;
+			path = ../../assets;
+			sourceTree = "<group>";
+		};
+		5D8D9E2B0A49C815770792A5 /* Twitch */ = {
+			isa = PBXGroup;
+			children = (
+				DF43D066C7830757C473E210 /* StreamTicketLayout.swift */,
+				E2325EFFA24FBD0A06099116 /* TwitchAuthorization.swift */,
+				D5F4F44BFA37AA60746D1B2B /* TwitchConnection.swift */,
+				198CFB50EA858988DAF0D611 /* TwitchRules.swift */,
+			);
+			path = Twitch;
+			sourceTree = "<group>";
+		};
+		6BD5DDE488C7FFC97F41F0EC /* HowlSpool */ = {
+			isa = PBXGroup;
+			children = (
+				4A4FC9FF7E34442459E89074 /* LayoutRenderer.swift */,
+				02334A32E950647CDBF1A44C /* LayoutTemplate.swift */,
+				5C31C433BFC845ECC3876386 /* NewsStyle.swift */,
+				3C9BB56FEB42DBAF529E756E /* PrinterController.swift */,
+				D6630076DE859D98D08B9DD9 /* PrinterProtocol.swift */,
+				72BC3D62BBC3F5663DBA4C0B /* App */,
+				D07D5C2CA344C6565649F986 /* Assets */,
+				04BE8B4A3F2777BD98D3B753 /* Stores */,
+				5D8D9E2B0A49C815770792A5 /* Twitch */,
+				718958C18985844EF7739332 /* Views */,
+			);
+			path = HowlSpool;
+			sourceTree = "<group>";
+		};
+		718958C18985844EF7739332 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				87B0C0A54B7B798DB3276FEB /* CustomBlocks.swift */,
+				8595507E713435909DAF897B /* NewspaperOptions.swift */,
+				3D874D10F9DB236EB8B2EF44 /* PrintViews.swift */,
+				18942425B1CC581862B91106 /* TemplateEditor.swift */,
+				E7CBF0F6B5377F6425EEA480 /* TwitchWorkspace.swift */,
+				066441161D30D22C31E5D414 /* WorkspaceView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		72BC3D62BBC3F5663DBA4C0B /* App */ = {
+			isa = PBXGroup;
+			children = (
+				7A489F6F38F739E316105049 /* HowlSpoolApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		D07D5C2CA344C6565649F986 /* Assets */ = {
+			isa = PBXGroup;
+			children = (
+				7537E7536DAF0E5C7D049EFD /* AssetLibrary.swift */,
+				4D8148043CA4AABE3A50E9A3 /* AssetLibraryView.swift */,
+				A9425061A13C59E4C011ACDA /* BuiltInArtwork.swift */,
+			);
+			path = Assets;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		02B5D3E6CB58FEAF625976E0 /* HowlSpool */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 65EDAC984C095104E2DD8C6C /* Build configuration list for PBXNativeTarget "HowlSpool" */;
+			buildPhases = (
+				CA4324FCCF6F388AC4938A14 /* Sources */,
+				B819644B8E890E547EB43C83 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HowlSpool;
+			packageProductDependencies = (
+			);
+			productName = HowlSpool;
+			productReference = 44272B7F5889BEFB6EDAB533 /* HowlSpool.app */;
+			productType = "com.apple.product-type.application";
+		};
+		428BCFF043424E24A50BCF9B /* HowlSpoolTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 364B8D8647AA59E101AEB57E /* Build configuration list for PBXNativeTarget "HowlSpoolTests" */;
+			buildPhases = (
+				83FCDB5B1B409186EDC5A474 /* Sources */,
+				37852781F0230DE8FAE65C1F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ADD9C9B3853371D7DB1FAEDF /* PBXTargetDependency */,
+			);
+			name = HowlSpoolTests;
+			packageProductDependencies = (
+			);
+			productName = HowlSpoolTests;
+			productReference = 310D270D5CBC59B8799CA191 /* HowlSpoolTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		87CD08523B065CD4ACCDD8C0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					02B5D3E6CB58FEAF625976E0 = {
+						DevelopmentTeam = HBB7T99U79;
+						ProvisioningStyle = Manual;
+					};
+					428BCFF043424E24A50BCF9B = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 7C7C6615EFEFC228FBCE5970 /* Build configuration list for PBXProject "HowlSpool" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 359A107EAFFF9965E4BF30C7;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 3387E8AF6345FC1BD062B7C2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				02B5D3E6CB58FEAF625976E0 /* HowlSpool */,
+				428BCFF043424E24A50BCF9B /* HowlSpoolTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		37852781F0230DE8FAE65C1F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1685CED2C6C8F0DB8CD98C9C /* hello-world.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B819644B8E890E547EB43C83 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3E858708E2F22E2BDB6005C9 /* HowlSpool.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		83FCDB5B1B409186EDC5A474 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				041E06D63230B387587C1F66 /* AssetLibraryTests.swift in Sources */,
+				F49866D213847691544D6C1B /* LayoutTests.swift in Sources */,
+				D2D4AD5866CDD9FA244BE1E9 /* PrinterProtocolTests.swift in Sources */,
+				1DB030770574B5B8582EA301 /* TwitchRulesTests.swift in Sources */,
+				E3D6F50480FD7246E1CBDC22 /* TwitchTransportTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA4324FCCF6F388AC4938A14 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A768966E85CF120D2F921A70 /* AssetLibrary.swift in Sources */,
+				42CC65F05CA9433215C733D8 /* AssetLibraryView.swift in Sources */,
+				CA234B47435A11F45C4A17DF /* BuiltInArtwork.swift in Sources */,
+				174647D0D2AB56BC0C6AB29D /* CustomBlocks.swift in Sources */,
+				68EAEDD934F7395033BCF24B /* HowlSpoolApp.swift in Sources */,
+				216D24BE65533FE95B750CC8 /* LayoutRenderer.swift in Sources */,
+				623179534C2D830B0579C537 /* LayoutTemplate.swift in Sources */,
+				B7E8BFB30533EE86C2931D36 /* NewsStyle.swift in Sources */,
+				38B608678B7DD9128BAFE56C /* NewspaperOptions.swift in Sources */,
+				C6B77BFEE3DE26C4865AED89 /* PrintViews.swift in Sources */,
+				E3CEE73003EC47CF78D49A02 /* PrinterController.swift in Sources */,
+				E696039B56B8A2EEE216B4FE /* PrinterProtocol.swift in Sources */,
+				C7705D4E02191260CDB28629 /* StreamTicketLayout.swift in Sources */,
+				CEFA03C02ED7E71F66D77B5A /* TemplateEditor.swift in Sources */,
+				8E7E93242E676D39CF0D2783 /* TemplateLibrary.swift in Sources */,
+				BFDE4F6CDB583B03D9B3A538 /* TwitchAuthorization.swift in Sources */,
+				14591D6DD953C2A6143AE969 /* TwitchConnection.swift in Sources */,
+				CBB42578F68AD4C2419CB4B8 /* TwitchRules.swift in Sources */,
+				464E8EA8AC556838C7DAA1A5 /* TwitchWorkspace.swift in Sources */,
+				97AA06312F501963A912438A /* WorkspaceView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		ADD9C9B3853371D7DB1FAEDF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 02B5D3E6CB58FEAF625976E0 /* HowlSpool */;
+			targetProxy = F33E2A260186FD2CC7EC7301 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		17674155E29FFB62B08594AB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mrdemonwolf.howlspool.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HowlSpool.app/Contents/MacOS/HowlSpool";
+			};
+			name = Release;
+		};
+		66D4B02AB956BD5F90696C00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		7B72A4A28D25EA253A8C4B57 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mrdemonwolf.howlspool.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HowlSpool.app/Contents/MacOS/HowlSpool";
+			};
+			name = Debug;
+		};
+		8AA5FC4440E72719A04589FF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = HowlSpool;
+				CODE_SIGN_ENTITLEMENTS = HowlSpool/HowlSpool.entitlements;
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = HBB7T99U79;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HOWLSPOOL_APP_BUNDLE_ID = com.mrdemonwolf.howlspool;
+				INFOPLIST_KEY_CFBundleDisplayName = HowlSpool;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HowlSpool connects to your selected thermal printer to send print jobs.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(HOWLSPOOL_APP_BUNDLE_ID)";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		C384A966644E90C59349E880 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = HowlSpool;
+				CODE_SIGN_ENTITLEMENTS = HowlSpool/HowlSpool.entitlements;
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = HBB7T99U79;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HOWLSPOOL_APP_BUNDLE_ID = com.mrdemonwolf.howlspool;
+				INFOPLIST_KEY_CFBundleDisplayName = HowlSpool;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HowlSpool connects to your selected thermal printer to send print jobs.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(HOWLSPOOL_APP_BUNDLE_ID)";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		D077E8043A632A110DBA88E0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		364B8D8647AA59E101AEB57E /* Build configuration list for PBXNativeTarget "HowlSpoolTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B72A4A28D25EA253A8C4B57 /* Debug */,
+				17674155E29FFB62B08594AB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		65EDAC984C095104E2DD8C6C /* Build configuration list for PBXNativeTarget "HowlSpool" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8AA5FC4440E72719A04589FF /* Debug */,
+				C384A966644E90C59349E880 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7C7C6615EFEFC228FBCE5970 /* Build configuration list for PBXProject "HowlSpool" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				66D4B02AB956BD5F90696C00 /* Debug */,
+				D077E8043A632A110DBA88E0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 87CD08523B065CD4ACCDD8C0 /* Project object */;
+}

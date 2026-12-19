@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="142 142 740 740" role="img" aria-label="HowlSpool">
+  <rect x="164" y="182" width="696" height="598" rx="178" fill="#000000"/>
+  <rect x="452" y="278" width="120" height="36" rx="18" fill="#FFFFFF"/>
+  <path stroke="#000000" stroke-width="24" stroke-linejoin="round" fill="#FFFFFF" d="M332 421H692C750 421 782 578 782 740Q782 774 778 827Q777 846 760 835L700 794L647 835Q638 842 629 835L575 794L521 835Q512 842 503 835L449 794L395 835Q386 842 377 835L324 794L264 835Q247 846 246 827Q242 774 242 740C242 578 274 421 332 421Z"/>
+  <g fill="#000000">
+    <ellipse cx="394" cy="591" rx="40" ry="53" transform="rotate(-25 394 591)"/>
+    <ellipse cx="464" cy="521" rx="40" ry="52" transform="rotate(-9 464 521)"/>
+    <ellipse cx="560" cy="521" rx="40" ry="52" transform="rotate(9 560 521)"/>
+    <ellipse cx="630" cy="591" rx="40" ry="53" transform="rotate(25 630 591)"/>
+    <path d="M512 590C470 590 459 624 430 650C391 684 386 720 413 740C440 760 475 737 512 737C549 737 584 760 611 740C638 720 633 684 594 650C565 624 554 590 512 590Z"/>
+  </g>
+</svg>
