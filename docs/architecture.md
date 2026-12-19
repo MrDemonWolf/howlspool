@@ -31,7 +31,7 @@ If a second Apple target needs the same code, start with shared target membershi
 ## How a print moves through the app
 
 ```text
-Manual fields and optional local image
+Manual fields, local artwork or an approved Twitch ticket
   → validated template and local image data
   → measured text and image layout at the printer's dot width
   → immutable monochrome raster used for preview and output
@@ -41,10 +41,10 @@ Manual fields and optional local image
 - **App and UI.** One SwiftUI window with a template sidebar, editor and paper preview. The app owns printer state on the main actor. The build targets macOS 14. The oldest supported installation still needs a hands-on check.
 - **Printer.** Core Bluetooth runs on the main queue with one active attempt. The app scans, connects on demand, verifies characteristics, subscribes, checks status, sends bounded frames and asks for status again. Both host and device flow control can pause sending. A partial failure stops the job and requires the operator to check the paper before another approval. [Bluetooth field notes](printer.md)
 - **Layout.** Core Text and Core Graphics measure and render the template. The editor renders in the background and discards stale results. The preview and print share a frozen 384-dot raster. Image I/O normalizes imported photos to a small grayscale asset.
-- **Storage.** The app saves Codable templates as versioned JSON using atomic replacement in the app container. If the library cannot load, the original remains on disk and saving is paused. A printer selection stays in local preferences. Twitch would add Keychain storage only when it has an authorized user token.
+- **Storage.** The app saves Codable templates as versioned JSON using atomic replacement in the app container. If the library cannot load, the original remains on disk and saving is paused. Printer selection and Twitch rules stay in local preferences. Authorized Twitch tokens go in the Mac Keychain.
 - **Device variation.** Keep row width, bit order, status and framing in the CTP500TL encoder. The layout engine needs printable dimensions only. Add a second encoder after another device passes its own paper test. Skip a plugin system.
 
-The signed target has Bluetooth and read-only access for user-selected photos. The local build uses `com.mrdemonwolf.howlspool` and the MrDemonWolf, Inc. Developer ID. Secure timestamping and notarization are release steps. Network access can follow Twitch. [Apple's Bluetooth entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.bluetooth)
+The signed target has Bluetooth and read-only access for user-selected photos. Twitch uses outgoing network access and opens a short-lived loopback listener during sign-in. The local build uses `com.mrdemonwolf.howlspool` and the MrDemonWolf, Inc. Developer ID. Secure timestamping and notarization are release steps. [Apple's Bluetooth entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.bluetooth)
 
 ## Editor and preview
 
@@ -55,6 +55,8 @@ The signed target has Bluetooth and read-only access for user-selected photos. T
 **Paper.** The app uses 384 dots with provisional 16-dot side insets, a 448-row content cap and a fixed 96-row feed. Review shows the estimated length including feed. The preview stays black on white. Photo mode offers high contrast or dithering. Check placement and legibility on paper before relying on a dense or long print.
 
 **Artwork.** Built-in stamps and imported PNG, JPEG and HEIC files share one picker. Normalize imports once and store the grayscale copies in the local app container. Saved templates take their own image snapshot. A template remains printable after its artwork is removed from the library.
+
+**Twitch tickets.** The EventSub client accepts only configured event subscriptions. The queue sanitizes viewer text, limits intake and requires approval. Sample previews use local data. Live print approval sends the frozen raster for one copy through the same printer controller as a manual layout. [Twitch setup and limits](twitch.md)
 
 ## Desktop, mobile and accessibility
 
