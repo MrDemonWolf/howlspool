@@ -22,8 +22,9 @@ struct LayoutRaster: Sendable {
     var height: Int { rows.count }
 }
 
-enum LayoutError: LocalizedError {
+enum LayoutError: LocalizedError, Equatable {
     case blank, tooLong, tooWide, fontSize, invalidPhoto, invalidCurrency, renderFailed
+    case missingArtwork(Int), blankArtwork(String)
     case invalidItem(Int)
 
     var errorDescription: String? {
@@ -32,6 +33,8 @@ enum LayoutError: LocalizedError {
         case .tooLong: "This layout exceeds the 448-dot print limit. Shorten the text or reduce padding or type size."
         case .tooWide: "Text or an amount is wider than its column. Reduce side padding or type size."
         case .fontSize: "Choose a font size from 12 to 72 dots and line spacing from 0 to 20 dots."
+        case .missingArtwork(let block): "Choose artwork for block \(block) or remove the image block."
+        case .blankArtwork(let name): "“\(name)” would print blank. Change the print style or choose a darker image."
         case .invalidPhoto: "Choose a readable JPEG, PNG, or HEIC photo under 20 MB and 25 megapixels."
         case .invalidCurrency: "Choose one of the supported receipt currencies."
         case .invalidItem(let row): "Enter a name and nonnegative amount for item \(row). Use a decimal point and the chosen currency’s precision."
@@ -58,12 +61,14 @@ enum LayoutRenderer {
         if template.kind == .custom {
             let blocks = template.blocks ?? []
             guard blocks.count <= LayoutBlock.limit else { throw LayoutError.tooLong }
-            for block in blocks {
+            for (index, block) in blocks.enumerated() {
                 try Task.checkCancellation()
                 switch block.kind {
                 case .text: try page.addText(block.text, style: block.font, fallback: "Helvetica")
                 case .divider: try page.addRule()
-                case .image: try addArtwork(block.artwork, to: &page)
+                case .image:
+                    guard let artwork = block.artwork else { throw LayoutError.missingArtwork(index + 1) }
+                    try page.addPhoto(artwork)
                 }
             }
             return try page.finish()
@@ -71,12 +76,12 @@ enum LayoutRenderer {
         let artwork = template.printableArtwork
         let details = template.details ?? LayoutDetails()
         let newsStyle = template.newsStyle ?? .classic
-        if artwork?.placement == .beforeHeading { try addArtwork(artwork, to: &page) }
+        if let artwork, artwork.placement == .beforeHeading { try page.addPhoto(artwork) }
         if template.kind == .news {
             try page.addNewsHeader(details, style: newsStyle)
         }
         try page.addText(template.title, style: template.titleFont, fallback: "Helvetica-Bold")
-        if artwork?.placement == .afterHeading { try addArtwork(artwork, to: &page) }
+        if let artwork, artwork.placement == .afterHeading { try page.addPhoto(artwork) }
         switch template.kind {
         case .note:
             if page.hasContent && !template.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -97,6 +102,7 @@ enum LayoutRenderer {
             try page.addSection("Next step", text: details.followUp, style: template.bodyFont)
         case .news:
             var deckStyle = template.bodyFont
+            guard (12...72).contains(deckStyle.size) else { throw LayoutError.fontSize }
             deckStyle.size = min(72, deckStyle.size + 2)
             try page.addText(details.followUp, style: deckStyle, fallback: "Georgia")
             try page.addMetadata("By", value: details.secondary)
@@ -114,16 +120,10 @@ enum LayoutRenderer {
         case .custom:
             break
         }
-        if artwork?.placement == .atEnd { try addArtwork(artwork, to: &page) }
+        if let artwork, artwork.placement == .atEnd { try page.addPhoto(artwork) }
         return try page.finish()
     }
 
-    private static func addArtwork(_ artwork: LayoutArtwork?, to page: inout LayoutPage) throws {
-        guard let artwork else { return }
-        let image = try decodeSavedPhoto(artwork.png)
-        try page.addPhoto(image, mode: artwork.mode, maxWidth: artwork.size.rawValue)
-        page.transcript.append("Image: \(artwork.name)")
-    }
     static func testPrint() throws -> LayoutRaster {
         var page = try LayoutPage()
         let context = page.context
@@ -217,6 +217,7 @@ private struct LayoutPage {
     var transcript: [String] = []
     private var warnings: Set<String> = []
     private var ditherAreas: [CGRect] = []
+    private var photoPixels: [(name: String, range: Range<Int>)] = []
 
     init(_ template: LayoutTemplate? = nil) throws {
         margin = template?.horizontalPadding ?? 0
@@ -371,17 +372,21 @@ private struct LayoutPage {
         context.fill(CGRect(x: margin, y: LayoutRenderer.maximumRows - top - weight, width: contentWidth, height: weight))
     }
 
-    mutating func addPhoto(_ image: CGImage, mode: LayoutTemplate.PhotoMode, maxWidth: Int) throws {
-        let width = min(maxWidth, image.width, contentWidth)
+    mutating func addPhoto(_ artwork: LayoutArtwork) throws {
+        let image = try LayoutRenderer.decodeSavedPhoto(artwork.png)
+        let width = min(artwork.size.rawValue, image.width, contentWidth)
         let height = max(1, image.height * width / image.width)
         let top = try reserve(height, gap: 7)
         let left = (LayoutRenderer.width - width) / 2
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: left, y: LayoutRenderer.maximumRows - top - height,
                                        width: width, height: height))
-        if mode == .dithered {
+        if artwork.mode == .dithered {
             ditherAreas.append(CGRect(x: left, y: top, width: width, height: height))
         }
+        // Each photo owns its entire strip of rows, including the white side margins.
+        photoPixels.append((artwork.name, (top * LayoutRenderer.width)..<((top + height) * LayoutRenderer.width)))
+        transcript.append("Image: \(artwork.name)")
     }
 
     mutating func addReceipt(_ template: LayoutTemplate) throws {
@@ -480,6 +485,9 @@ private struct LayoutPage {
                 }
             }
             rows.append(Data(row))
+        }
+        for photo in photoPixels where !preview[photo.range].contains(0) {
+            throw LayoutError.blankArtwork(photo.name)
         }
         guard markCount > 0 else { throw LayoutError.blank }
         guard let provider = CGDataProvider(data: Data(preview) as CFData),

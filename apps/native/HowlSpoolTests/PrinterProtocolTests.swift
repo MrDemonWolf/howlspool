@@ -158,13 +158,38 @@ struct PrinterProtocolTests {
         job.index = job.frames.count
         try #require(job.finalStatusProbe() != nil)
         #expect(try job.receive(ready, expectingStatus: true) == nil)
-        #expect(job.interrupted("Status timeout.", missingStatus: true) == .sent)
+        #expect(job.resultAtDeadline == .sent)
+        #expect(job.interrupted("Sending stopped.", missingStatus: true) ==
+            .checkPaper("Sent, status unconfirmed. Check the paper before printing again."))
         var secondReady = job
         #expect(try secondReady.receive(ready, expectingStatus: true) == 0)
         #expect(try job.receive(fault.prefix(6), expectingStatus: true) == nil)
-        #expect(job.interrupted("Status timeout.", missingStatus: true) ==
+        #expect(job.resultAtDeadline ==
             .checkPaper("Sent, status unconfirmed. Check the paper before printing again."))
         #expect(try job.receive(fault.dropFirst(6), expectingStatus: true) == 4)
+    }
+
+    @MainActor @Test func pendingPaperCheckSurvivesRelaunchUntilAcknowledged() throws {
+        let suite = "HowlSpoolTests.\(UUID())"
+        let preferences = try #require(UserDefaults(suiteName: suite))
+        defer { preferences.removePersistentDomain(forName: suite) }
+        preferences.set(UUID().uuidString, forKey: "printer.identifier")
+        preferences.set(true, forKey: "printer.needsPaperCheck")
+
+        let restored = PrinterController(preferences: preferences)
+        #expect(restored.canPrint)
+        guard case .checkPaper = restored.lastResult else {
+            Issue.record("Expected a paper check when reopening after an interrupted print.")
+            return
+        }
+        let warning = restored.lastResult
+        restored.printRows([]) // Invalid rows cannot activate Bluetooth, even if the guard regresses.
+        #expect(restored.lastResult == warning)
+        restored.select(nil)
+        let reopened = PrinterController(preferences: preferences)
+        #expect(reopened.lastResult == warning)
+        reopened.acknowledgeResult()
+        #expect(PrinterController(preferences: preferences).lastResult == nil)
     }
 
     @Test func aSplitPauseBlocksRowsUntilTheWholeResumeArrives() throws {

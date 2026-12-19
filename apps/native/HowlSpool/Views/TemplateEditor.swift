@@ -402,9 +402,12 @@ struct TemplateEditor: View {
 
     private func updatePreview(for snapshot: LayoutTemplate) async {
         do {
-            try await Task.sleep(for: .milliseconds(120))
+            if rendered != nil {
+                try await Task.sleep(for: .milliseconds(120))
+            }
             let worker = Task.detached(priority: .userInitiated) {
-                try LayoutRenderer.render(snapshot)
+                try Task.checkCancellation()
+                return try LayoutRenderer.render(snapshot)
             }
             let image = try await withTaskCancellationHandler {
                 try await worker.value

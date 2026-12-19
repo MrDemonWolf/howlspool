@@ -6,7 +6,7 @@
 
 - On 19 December 2026, the owner confirmed one clear Hello World from a Swift diagnostic on their CTP500TL. A separate Bluetooth connection stayed open for two minutes without pings. The owner also confirmed that an app job printed correctly despite a missing final status reply. See the [Bluetooth field notes](printer.md).
 - The Mac app runs under bundle ID `com.mrdemonwolf.howlspool` with the MrDemonWolf, Inc. Developer ID and Bluetooth sandbox permission. Choose installed font faces and preview the 384-dot raster before sending. [Current starters](templates.md)
-- Tests cover the known 166-frame, 9,015-byte job, malformed and fragmented printer replies, preview pixels, font fallback, receipt amounts, local imports and older templates. Twitch tests cover all sample event and layout combinations, approval limits, message filtering and callback validation. These checks use local data.
+- Tests cover the known 166-frame, 9,015-byte job, malformed and fragmented printer replies, preview pixels, font fallback, receipt amounts, local imports and older templates. Twitch tests cover all sample event and layout combinations, approval limits, message filtering and activation URL validation. These checks use local data.
 - In an isolated Mac build, switching news styles changed the live preview. Changing the 12 mm tear setting to 8 mm reduced the estimated strip length by 4 mm. Moving between review and printer selection kept the draft and settings. The Hello World and Twitch sample previews opened without a printer or a Twitch account.
 
 ## 1 · Prove the signed app on paper
@@ -34,9 +34,9 @@ Save named copies, relaunch and reopen them. Test keyboard-only setup, font sele
 
 ## 3 · Validate live Twitch
 
-Use the offline layout picker and sample review first. The rules tests cover duplicate delivery, canceled redemptions, throttling, viewer text, a large gift batch and repeated messages across restart. A supervised account test still needs to cover the real redirect, expired grants, reconnect and notification delivery.
+Use the offline layout picker and sample review first. The rules tests cover duplicate delivery, canceled redemptions, throttling, viewer text, a large gift batch and repeated messages across restart. A supervised account test still needs to cover device-code consent, expired grants, reconnect and notification delivery.
 
-With the owner's permission, register the public Twitch client, verify the chosen redirect and secretless refresh, and approve one real reward test. Require an awake Mac and an active listener. Introduce Bits, subscriptions, gifts and raids individually. [Event mapping and limits](twitch.md)
+With the owner's permission, register the public Twitch client, verify device-code approval and public-client refresh, and approve one real reward test. Require an awake Mac and an active listener. Introduce Bits, subscriptions, gifts and raids individually. [Event mapping and limits](twitch.md)
 
 ## Download and release gate
 

@@ -17,8 +17,10 @@ final class TemplateLibrary {
         let templates: [LayoutTemplate]
     }
 
+    let starters = LayoutTemplate.Kind.starters.map(LayoutTemplate.starter)
     private(set) var templates: [LayoutTemplate] = []
     private(set) var loadIssue: String?
+    private var drafts: [UUID: LayoutTemplate] = [:]
     private let file: URL
 
     init(file: URL = URL.applicationSupportDirectory
@@ -38,7 +40,17 @@ final class TemplateLibrary {
         }
     }
 
-    func save(_ template: LayoutTemplate) throws {
+    subscript(draft original: LayoutTemplate) -> LayoutTemplate {
+        get { drafts[original.id] ?? original }
+        set { drafts[original.id] = newValue == original ? nil : newValue }
+    }
+
+    var editedIDs: Set<UUID> { Set(drafts.keys) }
+
+    @discardableResult
+    func save(_ draft: LayoutTemplate, asCopy: Bool = false) throws -> UUID {
+        var template = draft
+        if asCopy { template.id = UUID() }
         var updated = templates
         if let index = updated.firstIndex(where: { $0.id == template.id }) {
             updated[index] = template
@@ -46,10 +58,13 @@ final class TemplateLibrary {
             updated.append(template)
         }
         try replace(with: updated)
+        drafts[draft.id] = nil
+        return template.id
     }
 
     func remove(_ id: UUID) throws {
         try replace(with: templates.filter { $0.id != id })
+        drafts[id] = nil
     }
 
     private func replace(with updated: [LayoutTemplate]) throws {

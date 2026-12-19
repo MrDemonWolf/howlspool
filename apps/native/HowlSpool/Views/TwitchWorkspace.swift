@@ -71,12 +71,6 @@ struct TwitchWorkspace: View {
             }
         }
         .task(id: sampleInput) { await updateSample(sampleInput) }
-        .task {
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(2)) } catch { return }
-                if rules.pending.contains(where: { $0.expiresAt <= .now }) { rules.prune() }
-            }
-        }
         .sheet(item: $pendingReview) { review in
             let available = review.ticketID.map { id in
                 rules.isArmed && rules.pending.contains { $0.id == id }
@@ -177,33 +171,32 @@ struct TwitchWorkspace: View {
     @ViewBuilder
     private var connectionSettings: some View {
         @Bindable var connection = connection
-        VStack(alignment: .leading, spacing: 5) {
-            Text("Public client ID").font(.headline)
-            TextField("Public client ID", text: $connection.clientID, prompt: Text("From the Twitch Developer Console"))
-                .disabled(active)
-            Text("Use a public Twitch app. Never paste a client secret here.")
-                .font(.callout).foregroundStyle(.secondary)
-        }
-        DisclosureGroup("Twitch app setup") {
+        if TwitchConnection.bundledClientID == nil {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Register this exact redirect URL.")
-                Text(TwitchConnection.redirectURI).monospaced().textSelection(.enabled)
-                if let url = URL(string: "https://dev.twitch.tv/console/apps") {
-                    Link("Twitch Developer Console", destination: url)
-                }
+                TextField("Public client ID", text: $connection.clientID, prompt: Text("From the Twitch Developer Console"))
+                    .disabled(active)
+                Link("Register a public Twitch app", destination: URL(string: "https://dev.twitch.tv/console/apps")!)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 6)
+        }
+        if let code = connection.signInCode {
+            Text(code.user_code).font(.title2.monospaced()).textSelection(.enabled)
+                .accessibilityLabel("Twitch sign-in code \(code.user_code)")
+            Link("Open Twitch to Approve", destination: code.verification_uri)
         }
         Divider()
         let enabled = TwitchEventKind.allCases.filter { rules.rule(for: $0).enabled }
         Text(enabled.isEmpty ? "Enable an event in Ticket to connect." : enabled.map(\.title).formatted(.list(type: .and)))
             .font(.headline)
+        if let issue = rules.ledgerIssue {
+            Label(issue, systemImage: "exclamationmark.triangle")
+                .fixedSize(horizontal: false, vertical: true)
+        }
         HStack {
             if !active {
                 Button("Connect Twitch", action: startListening)
                     .buttonStyle(.borderedProminent)
-                    .disabled(connection.clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || enabled.isEmpty)
+                    .disabled(rules.ledgerIssue != nil || enabled.isEmpty ||
+                              (TwitchConnection.bundledClientID == nil && connection.clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
             }
             Button("Unlink", role: .destructive) {
                 connection.unlink()

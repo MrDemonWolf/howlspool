@@ -12,7 +12,13 @@ import Observation
 @MainActor
 @Observable
 final class TwitchConnection {
-    static let redirectURI = TwitchAuthorization.redirectURI
+    static let bundledClientID: String? = {
+        guard let id = Bundle.main.object(forInfoDictionaryKey: "TwitchClientID") as? String,
+              TwitchAuthorization.validClientID(id) else { return nil }
+        return id
+    }()
+
+    private(set) var signInCode: TwitchAuthorization.DeviceCode?
 
     var clientID = UserDefaults.standard.string(forKey: "howlspool.twitch.client-id") ?? "" {
         didSet { UserDefaults.standard.set(clientID, forKey: "howlspool.twitch.client-id") }
@@ -30,7 +36,7 @@ final class TwitchConnection {
     func start(scopes: Set<String>, subscriptions: @escaping (String) -> [TwitchSubscription],
                onEvent: @escaping (TwitchNotification) -> Void) {
         guard task == nil else { return }
-        let id = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = Self.bundledClientID ?? clientID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard TwitchAuthorization.validClientID(id) else {
             status = TwitchFailure.invalidClient.localizedDescription
             return
@@ -77,12 +83,27 @@ final class TwitchConnection {
         task?.cancel()
         task = nil
         runID = nil
+        signInCode = nil
         for socket in sockets { socket.cancel(with: .goingAway, reason: nil) }
         sockets.removeAll()
         broadcasterID = nil
         isListening = false
         isBusy = false
         self.status = status
+    }
+
+    /// The old and replacement sockets share authorization during an EventSub handoff.
+    func handleRevocation(_ envelope: TwitchEnvelope, deleteCredentials: () throws -> Void = TwitchKeychain.delete) -> Bool {
+        guard envelope.metadata.messageType == "revocation" else { return false }
+        do {
+            if envelope.payload.subscription?.status == "authorization_revoked" {
+                try deleteCredentials()
+            }
+            reset(status: TwitchFailure.authorizationRevoked.localizedDescription)
+        } catch {
+            reset(status: TwitchFailure.keychain.localizedDescription)
+        }
+        return true
     }
 
     private struct Access {
@@ -106,8 +127,13 @@ final class TwitchConnection {
                 try TwitchKeychain.delete()
             }
         }
-        status = "Complete Twitch sign-in in your browser."
-        let token = try await TwitchAuthorization.signIn(clientID: clientID, scopes: scopes)
+        let code = try await TwitchAuthorization.requestCode(clientID: clientID, scopes: scopes)
+        try Task.checkCancellation()
+        signInCode = code
+        status = "Open Twitch and approve the sign-in code."
+        let token = try await TwitchAuthorization.poll(code, clientID: clientID, scopes: scopes)
+        try Task.checkCancellation()
+        signInCode = nil
         let identity = try await TwitchAuthorization.validate(token.accessToken, clientID: clientID)
         guard scopes.isSubset(of: Set(identity.scopes ?? [])) else { throw TwitchFailure.missingScopes }
         try Task.checkCancellation()
@@ -174,6 +200,7 @@ final class TwitchConnection {
                     let packet = try await Self.receive(socket, deadline: deadline)
                     try Task.checkCancellation()
                     guard let envelope = TwitchEnvelope.decode(packet) else { continue }
+                    if handleRevocation(envelope) { return }
                     switch envelope.metadata.messageType {
                     case "session_keepalive":
                         deadline = clock.now.advanced(by: welcome.keepalive)
@@ -195,11 +222,14 @@ final class TwitchConnection {
                             while !Task.isCancelled,
                                   let packet = try? await Self.receive(previous, deadline: clock.now.advanced(by: .seconds(30))) {
                                 guard !Task.isCancelled, let self, isListening, runID == currentRun else { return }
-                                if let event = TwitchEnvelope.decode(packet)?.notification(among: requested) { onEvent(event) }
+                                guard let envelope = TwitchEnvelope.decode(packet) else { continue }
+                                if handleRevocation(envelope) { return }
+                                if let event = envelope.notification(among: requested) { onEvent(event) }
                             }
                         }
                         do {
                             welcome = try await receiveWelcome(incoming, seconds: 25)
+                            try Task.checkCancellation()
                         } catch {
                             drain.cancel()
                             close(previous)
@@ -209,11 +239,6 @@ final class TwitchConnection {
                         close(previous)
                         socket = incoming
                         deadline = clock.now.advanced(by: welcome.keepalive)
-                    case "revocation":
-                        if envelope.payload.subscription?.status == "authorization_revoked" {
-                            try TwitchKeychain.delete()
-                        }
-                        throw TwitchFailure.authorizationRevoked
                     default:
                         break
                     }

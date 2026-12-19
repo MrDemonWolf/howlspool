@@ -107,10 +107,14 @@ final class PrinterController: NSObject {
             return status
         }
 
+        var resultAtDeadline: PrinterResult {
+            if bufferedStatus == 0 && !replies.hasPartialReply { return .sent }
+            return interrupted("Status unavailable.", missingStatus: true)
+        }
+
         func interrupted(_ message: String, missingStatus: Bool) -> PrinterResult {
             guard index > 0 else { return .failed(message) }
             if missingStatus && index == frames.count {
-                if bufferedStatus == 0 && !replies.hasPartialReply { return .sent }
                 return .checkPaper("Sent, status unconfirmed. Check the paper before printing again.")
             }
             return .checkPaper("\(message) Check the paper before printing again.")
@@ -121,7 +125,9 @@ final class PrinterController: NSObject {
     private static let service = CBUUID(string: "AE30")
     private static let write = CBUUID(string: "AE01")
     private static let notify = CBUUID(string: "AE02")
+    private static let paperCheckKey = "printer.needsPaperCheck"
 
+    private let preferences: UserDefaults
     private var stage: Stage = .idle
     @ObservationIgnored private var job: Job?
     @ObservationIgnored private var central: CBCentralManager?
@@ -132,20 +138,22 @@ final class PrinterController: NSObject {
     @ObservationIgnored private var timeout: Task<Void, Never>?
     @ObservationIgnored private var pacing: Task<Void, Never>?
 
-    override init() {
+    init(preferences: UserDefaults = .standard) {
+        self.preferences = preferences
         super.init()
-        let preferences = UserDefaults.standard
         if let savedID = preferences.string(forKey: "printer.identifier"), let id = UUID(uuidString: savedID) {
             let name = preferences.string(forKey: "printer.name") ?? "Mini Printer"
             devices = [PrinterDevice(id: id, name: name)]
             selectedID = id
             status = idleMessage
         }
+        if preferences.bool(forKey: Self.paperCheckKey) {
+            lastResult = .checkPaper("A previous print may be incomplete. Check the paper before printing again.")
+        }
     }
 
     func select(_ id: UUID?) {
         guard stage == .idle || stage == .scanning else { return }
-        let preferences = UserDefaults.standard
         if let id {
             guard let device = devices.first(where: { $0.id == id }) else { return }
             preferences.set(id.uuidString, forKey: "printer.identifier")
@@ -187,6 +195,7 @@ final class PrinterController: NSObject {
     func acknowledgeResult() {
         guard isIdle else { return }
         if status == resultMessage, !bluetoothUnavailable { status = idleMessage }
+        if case .checkPaper = lastResult { preferences.removeObject(forKey: Self.paperCheckKey) }
         lastResult = nil
     }
 
@@ -286,6 +295,7 @@ final class PrinterController: NSObject {
     }
 
     private func finish(_ result: PrinterResult) {
+        if result == .sent { preferences.removeObject(forKey: Self.paperCheckKey) }
         lastResult = result
         endSession(result.message)
     }
@@ -339,6 +349,8 @@ final class PrinterController: NSObject {
         guard stage == .writing, pacing == nil else { return }
         let index = job.index
         guard job.frames.indices.contains(index) else { return }
+        // Quit can bypass cancellation. Record only that a strip may be in flight.
+        if index == 0 { preferences.set(true, forKey: Self.paperCheckKey) }
         self.job?.index += 1
         if index == job.frames.count - 1 {
             stage = .finalReply
@@ -361,7 +373,12 @@ final class PrinterController: NSObject {
     private func awaitFinalStatus() {
         guard stage == .finalReply, let count = job?.frames.count else { return }
         // Allow the printer to finish a long strip. Never replay setup, rows or feed.
-        setTimeout(.seconds(count > 320 ? 10 : 6)) { $0.fail("Status unavailable.", missingStatus: true) }
+        setTimeout(.seconds(count > 320 ? 10 : 6)) { controller in
+            guard controller.stage == .finalReply, let job = controller.job else { return }
+            let result = job.resultAtDeadline
+            if result != .sent { controller.nearby[job.target] = nil }
+            controller.finish(result)
+        }
         guard let peer, let output, peer.state == .connected, peer.canSendWriteWithoutResponse,
               let query = job?.finalStatusProbe() else { return }
         peer.writeValue(query, for: output, type: .withoutResponse)

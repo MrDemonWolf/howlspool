@@ -15,6 +15,55 @@ import UniformTypeIdentifiers
 
 @Suite("Layout and preview")
 struct LayoutTests {
+    @Test func onlyExplicitImageBlocksRequireArtwork() throws {
+        try verifyPreview(LayoutRenderer.render(.starter(.photo)))
+        var template = LayoutTemplate.starter(.custom)
+        template.blocks = [LayoutBlock(kind: .text, text: "Title"), LayoutBlock(kind: .image)]
+        #expect(throws: LayoutError.missingArtwork(2)) { try LayoutRenderer.render(template) }
+    }
+
+    @Test(arguments: LayoutTemplate.PhotoMode.allCases)
+    func blankArtworkIsCaughtEvenWithVisibleTextAndAnotherImage(mode: LayoutTemplate.PhotoMode) throws {
+        func artwork(_ name: String, gray: CGFloat) throws -> LayoutArtwork {
+            let source = try #require(CGContext(
+                data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 8,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            ))
+            source.setFillColor(gray: gray, alpha: 1)
+            source.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+            let png = NSMutableData()
+            let destination = try #require(CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, try #require(source.makeImage()), nil)
+            try #require(CGImageDestinationFinalize(destination))
+            return LayoutArtwork(name: name, png: png as Data, mode: mode)
+        }
+
+        var template = LayoutTemplate.starter(.custom)
+        template.blocks = [
+            LayoutBlock(kind: .text, text: "Title"),
+            LayoutBlock(kind: .image, artwork: try artwork("Stamp", gray: 0)),
+            LayoutBlock(kind: .image, artwork: try artwork("White logo", gray: 1))
+        ]
+        #expect(throws: LayoutError.blankArtwork("White logo")) { try LayoutRenderer.render(template) }
+
+        var photo = LayoutTemplate.starter(.photo)
+        photo.artwork = try artwork("Pale logo", gray: 0.75)
+        if mode == .crisp {
+            #expect(throws: LayoutError.blankArtwork("Pale logo")) { try LayoutRenderer.render(photo) }
+        } else {
+            try verifyPreview(LayoutRenderer.render(photo))
+        }
+    }
+
+    @Test(arguments: [Int.min, Int.max])
+    func invalidSavedNewsFontIsRejectedBeforeSizingTheDeck(size: Int) throws {
+        var template = LayoutTemplate.starter(.news)
+        template.bodyFont.size = size
+        let data = try JSONEncoder().encode(template)
+        let saved = try JSONDecoder().decode(LayoutTemplate.self, from: data)
+        #expect(throws: LayoutError.fontSize) { try LayoutRenderer.render(saved) }
+    }
+
     @Test(arguments: LayoutTemplate.Kind.starters)
     func starterPreviewMatchesThePackedRaster(kind: LayoutTemplate.Kind) throws {
         let template = LayoutTemplate.starter(kind)
@@ -321,6 +370,32 @@ struct TemplateLibraryTests {
         #expect(try LayoutRenderer.render(copy).rows == LayoutRenderer.render(template).rows)
     }
 
+    @Test func savingAsNewRestoresTheOriginalAndKeepsOtherDrafts() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "templates.json")
+        let library = TemplateLibrary(file: file)
+        let original = LayoutTemplate.starter(.note)
+        try library.save(original)
+        let other = try #require(library.starters.first { $0.kind == .news })
+        library[draft: other].body = "Work in progress"
+        library[draft: original].name = "Copy"
+        library[draft: original].body = "Second version"
+        #expect(library.editedIDs == [original.id, other.id])
+
+        let copiedID = try library.save(library[draft: original], asCopy: true)
+        #expect(copiedID != original.id)
+        #expect(library[draft: original] == original)
+        #expect(library.editedIDs == [other.id])
+        #expect(library[draft: other].body == "Work in progress")
+        let reopened = TemplateLibrary(file: file)
+        #expect(reopened.templates.first == original)
+        #expect(reopened.templates.last?.id == copiedID)
+        #expect(reopened.templates.last?.body == "Second version")
+        library[draft: other] = other
+        #expect(library.editedIDs.isEmpty)
+    }
+
     @Test func unsupportedArchiveIsPreservedOnSave() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
@@ -329,7 +404,10 @@ struct TemplateLibraryTests {
         let library = TemplateLibrary(file: file)
 
         #expect(library.loadIssue != nil)
-        #expect(throws: (any Error).self) { try library.save(.starter(.note)) }
+        let original = try #require(library.starters.first)
+        library[draft: original].body = "Keep this draft"
+        #expect(throws: (any Error).self) { try library.save(library[draft: original], asCopy: true) }
+        #expect(library[draft: original].body == "Keep this draft")
         #expect(try Data(contentsOf: file) == archive)
     }
 }

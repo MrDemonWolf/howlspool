@@ -62,6 +62,7 @@ jobs:
           codesign --verify --deep --strict DerivedData/CI/Build/Products/Release/HowlSpool.app
           plutil -lint DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Resources/PrivacyInfo.xcprivacy
           cmp LICENSE DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Resources/LICENSE
+          cmp assets/NOTICE.txt DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Resources/NOTICE.txt
       - name: Package macOS QA build
         if: github.event_name != 'pull_request'
         run: |

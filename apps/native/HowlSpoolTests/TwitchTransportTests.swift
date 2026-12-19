@@ -12,16 +12,15 @@ import Testing
 
 @Suite("Twitch transport")
 struct TwitchTransportTests {
-    @Test func callbackMatchesActiveStateAndLoopbackAddress() throws {
-        let base = "GET /callback?state=expected&code=example HTTP/1.1\r\nHost: localhost:42813"
-        #expect(try TwitchLoopbackRequest.parse(base, state: "expected")?.get() == "example")
-        #expect(TwitchLoopbackRequest.parse(base, state: "another") == nil)
-        #expect(TwitchLoopbackRequest.parse(base.replacingOccurrences(of: "/callback", with: "/"), state: "expected") == nil)
-        #expect(TwitchLoopbackRequest.parse(base.replacingOccurrences(of: "localhost", with: "example.invalid"), state: "expected") == nil)
-        #expect(TwitchLoopbackRequest.parse(base.replacingOccurrences(of: "code=example", with: "code=one&code=two"), state: "expected") == nil)
-        let denied = base.replacingOccurrences(of: "code=example", with: "error=access_denied")
-        #expect(throws: TwitchFailure.self) {
-            try #require(TwitchLoopbackRequest.parse(denied, state: "expected")).get()
+    @Test func deviceCodeRequiresTrustedActivationURLAndTiming() throws {
+        for (url, interval, expected) in [
+            ("https://www.twitch.tv/activate?device-code=ABCD", 5, true),
+            ("https://www.twitch.tv.example.invalid/activate", 5, false),
+            ("https://www.twitch.tv/activate", 0, false),
+        ] {
+            let code = TwitchAuthorization.DeviceCode(device_code: "example", user_code: "ABCD",
+                verification_uri: try #require(URL(string: url)), expires_in: 600, interval: interval)
+            #expect(code.isValid == expected)
         }
     }
 
@@ -39,6 +38,37 @@ struct TwitchTransportTests {
             "wss://someone@eventsub.wss.twitch.tv/ws", "wss://eventsub.wss.twitch.tv/ws#fragment",
         ] {
             #expect(TwitchEnvelope.reconnectAddress(invalid) == nil)
+        }
+    }
+
+    @MainActor
+    @Test(arguments: ["authorization_revoked", "version_removed"])
+    func revocationHandlerDeletesCredentialsOnlyForAuthorizationLoss(_ status: String) throws {
+        let payload = #"""
+        {
+          "metadata": {
+            "message_id": "revocation-1", "message_type": "revocation",
+            "message_timestamp": "2026-12-19T20:40:00Z"
+          },
+          "payload": {
+            "subscription": {
+              "type": "channel.raid", "version": "1", "condition": {"to_broadcaster_user_id":"123"},
+              "status": "\#(status)"
+            }
+          }
+        }
+        """#
+        let envelope = try #require(TwitchEnvelope.decode(Data(payload.utf8)))
+        let connection = TwitchConnection()
+        var deleted = false
+        let stopped = connection.handleRevocation(envelope) { deleted = true }
+        #expect(stopped)
+        #expect(deleted == (status == "authorization_revoked"))
+        #expect(connection.status == TwitchFailure.authorizationRevoked.localizedDescription)
+        if deleted {
+            let failed = connection.handleRevocation(envelope) { throw TwitchFailure.keychain }
+            #expect(failed)
+            #expect(connection.status == TwitchFailure.keychain.localizedDescription)
         }
     }
 

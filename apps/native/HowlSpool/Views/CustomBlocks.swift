@@ -19,10 +19,11 @@ struct ArtworkOptions: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .foregroundStyle(.secondary)
-            Picker("Size", selection: $artwork.size) {
+            Picker("Max width", selection: $artwork.size) {
                 ForEach(LayoutArtwork.Size.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            .help("Artwork fits inside the paper margins. Smaller images keep their original width.")
             Picker("Print style", selection: $artwork.mode) {
                 ForEach(LayoutTemplate.PhotoMode.allCases) { Text($0.title).tag($0) }
             }

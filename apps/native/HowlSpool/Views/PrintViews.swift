@@ -22,8 +22,8 @@ struct PreviewPane: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(title).font(.headline).lineLimit(1)
-                if isUpdating {
-                    ProgressView().controlSize(.small).accessibilityLabel("Updating preview")
+                if isUpdating && raster != nil {
+                    ProgressView().controlSize(.mini).accessibilityLabel("Updating preview")
                 }
                 Spacer(minLength: 0)
             }

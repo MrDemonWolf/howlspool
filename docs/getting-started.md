@@ -29,6 +29,12 @@ Open the signed local build from the project workspace. From the repository root
 
 You can review a test strip or a layout before selecting a printer. Press **Command-P** in the editor to open review, then choose **Choose Printer** and **Back to Review**. The preview and options stay in place. **Cancel** leaves the draft open.
 
+## Use the sidebar
+
+Press **Control–Command–S** or click the sidebar button beside HowlSpool in the title bar to give the editor more room. Use the same control to bring back your templates, **Assets**, **Twitch Prints** and **Printer Setup**. The number beside Twitch Prints counts tickets waiting for review.
+
+An **Edited** badge marks unsaved work. You can switch layouts and come back to a draft during the same session. Use **Save Template** or **Save Changes** before quitting. To make a variation of a saved layout, give it a new name and choose **More Template Actions → Save as New Template**. The new copy opens and the original keeps its last saved content.
+
 ## Adjust the strip
 
 Choose **Edit** to write, then **Format** to change the output. On a narrow window, choose **Preview** to inspect it. Every template has its own settings.
@@ -48,11 +54,11 @@ The editor shows the design itself. The print review includes the extra blank fe
 ## Use your own images
 
 1. Choose **Assets → Import Images** and select PNG, JPEG or HEIC files. HowlSpool makes grayscale copies for printing and keeps them in a local library on this Mac.
-2. Open any starter and choose **Image or logo → Choose Artwork**. Select an imported image or one of the built-in stamps. Set size, position and print style.
+2. Open a Note or Photo with caption and choose **Image or logo → Choose Artwork**. Select an imported image or one of the built-in stamps. **Max width** limits the image to 96, 176 or 352 dots. Smaller images keep their original size. Side padding can reduce the available width.
 3. For more control, use **Custom layout** and add text, divider and image blocks. Move them up or down to change the order. Select a saved image for each image block.
 4. Review the strip. The preview fits the available width automatically. Narrow windows have **Edit**, **Format** and **Preview** tabs. In a wide window, **Preview Only** hides the editor temporarily.
 
-Save a template when you want to reuse the design. Saved layouts keep their own copies of applied images, so removing an image from Assets does not remove it from an existing layout.
+If a selected image would print completely white, try **Dithered**, increase **Darkness** or choose a darker image. Choose artwork for every image block or remove the empty blocks before review. Saved layouts keep their own copies of applied images, so removing an image from Assets leaves existing layouts intact.
 
 ## Why the Mac can look disconnected
 
@@ -60,7 +66,7 @@ A paired Bluetooth device can appear idle in System Settings. The successful tes
 
 **Blinking green** means pairing mode. HowlSpool remembers your selection, connects on demand and releases the link after the job. Leave the printer on and use **Printer Setup → Check Connection** first. If the check succeeds, no manual button press is needed to connect. If the indicator goes completely dark, check power and charge.
 
-**Missing final status** means the Mac did not get confirmation. One such job printed correctly on this CTP500TL. If the paper looks complete, choose **I Checked the Paper** and move on. A status check uses no paper and cannot tell you whether an earlier job printed. The [Mac test record](printer.md) documents the Bluetooth profile and what it has demonstrated.
+**Missing final status** means the Mac did not get confirmation. One such job printed correctly on this CTP500TL. Inspect the strip before choosing **I Checked the Paper**. If it looks complete, there is no need to print it again. A reminder can reappear when you reopen HowlSpool after an interrupted print. A connection check uses no paper and cannot tell you whether an earlier job printed. See the [Mac test record](printer.md).
 
 ## Troubleshooting
 

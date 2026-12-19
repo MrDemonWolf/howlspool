@@ -15,31 +15,50 @@ struct WorkspaceView: View {
     let twitch: TwitchConnection
     let rules: TwitchRules
 
-    private enum Selection: Hashable {
-        case assets
-        case twitch
-        case starter(LayoutTemplate.Kind)
-        case saved(UUID)
-    }
+    private typealias Selection = WorkspaceSidebar.Selection
 
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: Selection? = .starter(.note)
-    @State private var drafts = Dictionary(uniqueKeysWithValues: LayoutTemplate.Kind.starters.map {
-        (Selection.starter($0), LayoutTemplate.starter($0))
-    })
     @State private var showPrinters = false
     @State private var testRequested = false
     @State private var review: PrintReview?
     @State private var testIssue: String?
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-            Divider()
+        let nextExpiry = rules.pending.map(\.expiresAt).min()
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            WorkspaceSidebar(selection: $selection, showPrinters: $showPrinters,
+                             library: library, editedIDs: library.editedIDs,
+                             printer: printer, pendingCount: rules.pending.count)
+                .frame(width: WorkspaceSidebar.width)
+                .navigationSplitViewColumnWidth(WorkspaceSidebar.width)
+                .toolbar(removing: .sidebarToggle)
+        } detail: {
             VStack(spacing: 0) {
-                detail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                detail
+                    .transaction(value: selection) { $0.disablesAnimations = true }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if printer.isPrinting || printer.lastResult != nil {
                     Divider()
                     printStatus
+                }
+            }
+            .navigationTitle("HowlSpool")
+            .toolbar {
+                // The detail toolbar stays wide enough for the toggle throughout a collapse.
+                ToolbarItem(placement: .navigation) {
+                    Button("Toggle Sidebar", systemImage: "sidebar.leading") {
+                        columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
+                    }
+                    .labelStyle(.iconOnly)
+                    .help("Toggle Sidebar")
+                    .accessibilityIdentifier("sidebarToggleButton")
+                }
+                if selection != .twitch && (twitch.isBusy || twitch.isListening) {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Stop Twitch", systemImage: "stop.circle", action: stopTwitch)
+                            .labelStyle(.titleAndIcon)
+                    }
                 }
             }
         }
@@ -65,79 +84,24 @@ struct WorkspaceView: View {
         .onChange(of: twitch.isListening) { _, listening in
             if listening, let broadcaster = twitch.broadcasterID {
                 rules.arm(broadcasterID: broadcaster)
+                if !rules.isArmed { twitch.stop() }
             } else {
                 rules.stop()
             }
+        }
+        .onChange(of: rules.ledgerIssue) { _, issue in
+            if issue != nil { twitch.stop() }
+        }
+        .task(id: nextExpiry) {
+            guard let expiry = nextExpiry else { return }
+            do { try await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSinceNow))) }
+            catch { return }
+            rules.prune(now: max(.now, expiry))
         }
         .onDisappear(perform: stopActivity)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)) { _ in
             stopActivity()
         }
-    }
-
-    private var sidebar: some View {
-        VStack(spacing: 0) {
-            List(selection: $selection) {
-                Section("Templates") {
-                    ForEach(LayoutTemplate.Kind.starters) { kind in
-                        Label(kind.title, systemImage: icon(for: kind))
-                            .tag(Selection.starter(kind))
-                    }
-                }
-                Section("Tools") {
-                    Label("Assets", systemImage: "photo.on.rectangle")
-                        .tag(Selection.assets)
-                    Label("Twitch Prints", systemImage: "bolt.horizontal.circle")
-                        .badge(rules.pending.count)
-                        .tag(Selection.twitch)
-                }
-                if !library.templates.isEmpty {
-                    Section("Saved templates") {
-                        ForEach(library.templates) { template in
-                            Label(template.name, systemImage: icon(for: template.kind))
-                                .lineLimit(1)
-                                .help(template.name)
-                                .tag(Selection.saved(template.id))
-                        }
-                    }
-                }
-            }
-            .listStyle(.inset)
-            .scrollContentBackground(.hidden)
-            .environment(\.defaultMinListRowHeight, 32)
-            .padding(.top, 4)
-            if twitch.isBusy || twitch.isListening {
-                Button("Stop Twitch", systemImage: "stop.circle", action: stopTwitch)
-                    .padding(.bottom, 12)
-            }
-            Divider()
-            Button { showPrinters = true } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "printer.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color(red: 15/255, green: 172/255, blue: 237/255))
-                        .frame(width: 34, height: 34)
-                        .background(Color(red: 9/255, green: 21/255, blue: 51/255), in: RoundedRectangle(cornerRadius: 9))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(printer.selectionName ?? "Printer Setup").font(.headline).lineLimit(1)
-                        Text(printer.bluetoothUnavailable ? "Check Bluetooth" :
-                             printer.selectedID == nil ? "Choose a printer" : "Connects on print")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-                }
-                .padding(14)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Printer Setup")
-            .accessibilityValue(printer.selectionName ?? "No printer selected")
-            .help("Printer Setup · Check connection or print a test")
-            .disabled(printer.isPrinting)
-        }
-        .frame(width: 208)
-        .background(.bar)
     }
 
     private var printStatus: some View {
@@ -177,18 +141,22 @@ struct WorkspaceView: View {
         } else if selection == .twitch {
             TwitchWorkspace(rules: rules, connection: twitch, library: library, printer: printer)
         } else if let selection, let initial = template(for: selection) {
+            let draft = Binding(
+                get: { library[draft: initial] },
+                set: { library[draft: initial] = $0 }
+            )
             TemplateEditor(
-                draft: Binding(
-                    get: { drafts[selection] ?? initial },
-                    set: { drafts[selection] = $0 }
-                ),
-                isSaved: library.templates.contains { $0.id == initial.id },
+                draft: draft,
+                isSaved: selection == .saved(initial.id),
                 saveIssue: library.loadIssue,
                 canReview: printer.isIdle,
                 assets: assets,
-                save: { try save($0, asCopy: $1) },
-                remove: { try remove(initial.id) },
-                review: { review = PrintReview(title: initial.name, raster: $0) }
+                save: { self.selection = .saved(try library.save($0, asCopy: $1)) },
+                remove: {
+                    try library.remove(initial.id)
+                    self.selection = .starter(.note)
+                },
+                review: { review = PrintReview(title: draft.wrappedValue.name, raster: $0) }
             )
             .id(selection)
         } else {
@@ -217,38 +185,10 @@ struct WorkspaceView: View {
     }
 
     private func template(for selection: Selection) -> LayoutTemplate? {
-        if let draft = drafts[selection] { return draft }
         switch selection {
         case .assets, .twitch: return nil
-        case .starter(let kind): return .starter(kind)
+        case .starter(let kind): return library.starters.first { $0.kind == kind }
         case .saved(let id): return library.templates.first { $0.id == id }
-        }
-    }
-
-    private func save(_ draft: LayoutTemplate, asCopy: Bool) throws {
-        var template = draft
-        if asCopy { template.id = UUID() }
-        try library.save(template)
-        let saved = Selection.saved(template.id)
-        drafts[saved] = nil
-        selection = saved
-    }
-
-    private func remove(_ id: UUID) throws {
-        try library.remove(id)
-        drafts[.saved(id)] = nil
-        selection = .starter(.note)
-    }
-
-    private func icon(for kind: LayoutTemplate.Kind) -> String {
-        switch kind {
-        case .note: "note.text"
-        case .receipt: "list.bullet.rectangle"
-        case .photo: "photo"
-        case .research: "magnifyingglass"
-        case .news: "newspaper"
-        case .invoice: "doc.plaintext"
-        case .custom: "square.stack"
         }
     }
 }

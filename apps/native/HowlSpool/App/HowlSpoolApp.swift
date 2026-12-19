@@ -22,5 +22,6 @@ struct HowlSpoolApp: App {
                 .frame(minWidth: 760, minHeight: 500)
         }
         .defaultSize(width: 1130, height: 730)
+        .commands { SidebarCommands() }
     }
 }

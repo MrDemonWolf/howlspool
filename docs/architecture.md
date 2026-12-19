@@ -44,7 +44,7 @@ Manual fields, local artwork or an approved Twitch ticket
 - **Storage.** The app saves Codable templates as versioned JSON using atomic replacement in the app container. If the library cannot load, the original remains on disk and saving is paused. Printer selection and Twitch rules stay in local preferences. Authorized Twitch tokens go in the Mac Keychain.
 - **Device variation.** Keep row width, bit order, status and framing in the CTP500TL encoder. The layout engine needs printable dimensions only. Add a second encoder after another device passes its own paper test. Skip a plugin system.
 
-The signed target has Bluetooth and read-only access for user-selected photos. Twitch uses outgoing network access and opens a short-lived loopback listener during sign-in. The local build uses `com.mrdemonwolf.howlspool` and the MrDemonWolf, Inc. Developer ID. Secure timestamps and notarization apply to direct downloads. Store distribution uses App Store Connect and Apple-managed updates. [Apple's Bluetooth entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.bluetooth) · [Distribution review](distribution.md)
+The signed target has Bluetooth and read-only access for user-selected photos. Twitch uses outgoing network access for device-code sign-in and EventSub. The local build uses `com.mrdemonwolf.howlspool` and the MrDemonWolf, Inc. Developer ID. Secure timestamps and notarization apply to direct downloads. Store distribution uses App Store Connect and Apple-managed updates. [Apple's Bluetooth entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.bluetooth) · [Distribution review](distribution.md)
 
 ## Editor and preview
 
@@ -60,7 +60,9 @@ The signed target has Bluetooth and read-only access for user-selected photos. T
 
 ## Desktop, mobile and accessibility
 
-The Mac window keeps the template list below the title bar. Templates, tools and saved work have separate sections, following Apple's [sidebar guidance](https://developer.apple.com/design/human-interface-guidelines/sidebars). Printer status has its own row so a long message cannot cover the list. A single **Printer Setup** button stays in reach.
+The Mac window uses a SwiftUI split view with separate [sidebar sections](https://developer.apple.com/design/human-interface-guidelines/sidebars) for templates, tools and saved work. As in [WolfWave's settings](https://github.com/MrDemonWolf/wolfwave/blob/d224f1d2d3f33ca947136ad34c168eb0b9488edb/apps/native/WolfWave/Views/SettingsView.swift#L185-L253), the list and column share a width, and one toggle lives in the detail toolbar so it remains visible during collapse. HowlSpool uses 224 points. **Printer Setup** stays below the list. Active print controls remain in the main pane with the sidebar hidden.
+
+The template library keeps unsaved drafts in memory by ID. The editor renders immediately on selection, waits 120 ms after subsequent edits and discards stale results. A successful save clears the source draft. A failed save keeps it. The window tracks the next Twitch approval expiry, so navigating away from Twitch leaves the queue and badge current without idle polling.
 
 The editor borrows the separation of writing and formatting from [Pages](https://support.apple.com/en-ca/guide/pages/tan0870f78aa/mac). Visible labels stay above editable text. Under 680 points of content width, **Preview** joins **Edit** and **Format** in a [segmented control](https://developer.apple.com/design/human-interface-guidelines/segmented-controls). Wider windows show the paper alongside the editor. **Preview Only** hides the editor. The paper automatically fits the available width without changing the print.
 

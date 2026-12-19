@@ -14,6 +14,7 @@ import Testing
 @Suite("Twitch ticket rules")
 struct TwitchRulesTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private let historyKey = "howlspool.twitch.delivery-ledger"
 
     @Test func requestsOnlyEnabledSubscriptionsAndScopes() {
         let rules = TwitchRules(preferences: nil)
@@ -141,6 +142,72 @@ struct TwitchRulesTests {
         reopened.arm()
         reopened.ingest(incoming, now: now.addingTimeInterval(40))
         #expect(reopened.pending.isEmpty)
+    }
+
+    @Test func unreadableHistoryBlocksLiveTicketsButKeepsSamplesAvailable() throws {
+        let key = "HowlSpool-TwitchRules-\(UUID())"
+        let preferences = try #require(UserDefaults(suiteName: key))
+        defer { preferences.removePersistentDomain(forName: key) }
+        let damaged = Data("incomplete history".utf8)
+        preferences.set(damaged, forKey: historyKey)
+
+        let rules = TwitchRules(preferences: preferences)
+        rules.setRule(TwitchRule(enabled: true), for: .raid)
+        rules.arm()
+        rules.ingest(notice(.raid, "raid-1", .init(fromBroadcasterID: "14", viewers: 20)), now: now)
+        #expect(!rules.isArmed)
+        #expect(rules.ledgerIssue != nil)
+        #expect(rules.pending.isEmpty)
+        #expect(!rules.sample(.raid).body.isEmpty)
+        #expect(preferences.data(forKey: historyKey) == damaged)
+    }
+
+    @Test func ignoredHistoryWritePausesBeforeQueueing() throws {
+        final class ReadOnlyDefaults: UserDefaults {
+            override func set(_ value: Any?, forKey defaultName: String) {}
+        }
+
+        let preferences = try #require(ReadOnlyDefaults(suiteName: "HowlSpool-TwitchRules-\(UUID())"))
+        let rules = TwitchRules(preferences: preferences)
+        rules.setRule(TwitchRule(enabled: true), for: .raid)
+        rules.arm()
+        #expect(rules.isArmed)
+        rules.ingest(notice(.raid, "raid-1", .init(fromBroadcasterID: "14", viewers: 20)), now: now)
+        #expect(!rules.isArmed)
+        #expect(rules.ledgerIssue != nil)
+        #expect(rules.pending.isEmpty)
+    }
+
+    @Test func changedHistoryDuringReviewBlocksDispatchUntilRestored() throws {
+        let key = "HowlSpool-TwitchRules-\(UUID())"
+        let preferences = try #require(UserDefaults(suiteName: key))
+        defer { preferences.removePersistentDomain(forName: key) }
+        let rules = TwitchRules(preferences: preferences)
+        rules.setRule(TwitchRule(enabled: true), for: .raid)
+        rules.arm()
+        let event = TwitchEventPayload(fromBroadcasterID: "14", viewers: 20)
+        let incoming = notice(.raid, "raid-1", event)
+        rules.ingest(incoming, now: now)
+        let ticket = try #require(rules.pending.first)
+        let backup = try #require(preferences.data(forKey: historyKey))
+
+        preferences.set("unexpected value", forKey: historyKey)
+        #expect(rules.claim(ticket.id, now: now) == nil)
+        #expect(rules.ledgerIssue != nil)
+        #expect(rules.pending.isEmpty)
+        rules.arm()
+        #expect(!rules.isArmed)
+        #expect(preferences.string(forKey: historyKey) == "unexpected value")
+
+        preferences.set(backup, forKey: historyKey)
+        let restored = TwitchRules(preferences: preferences)
+        restored.arm()
+        #expect(restored.ledgerIssue == nil)
+        restored.ingest(incoming, now: now)
+        #expect(restored.pending.isEmpty)
+        restored.ingest(notice(.raid, "raid-2", event), now: now)
+        let fresh = try #require(restored.pending.first)
+        #expect(restored.claim(fresh.id, now: now) == fresh)
     }
 
     @Test func limitsApprovalRateQueueAndExpiry() {

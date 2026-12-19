@@ -159,10 +159,12 @@ final class TwitchRules {
     private(set) var pending: [TwitchTicket] = []
     private(set) var isArmed = false
     private(set) var intakeIssue: String?
+    private(set) var ledgerIssue: String?
 
     @ObservationIgnored private let preferences: UserDefaults?
     @ObservationIgnored private var broadcasterID: String?
-    @ObservationIgnored private var ledger: Ledger
+    @ObservationIgnored private var ledger = Ledger()
+    @ObservationIgnored private var savedLedger: Data?
     @ObservationIgnored private var lastRule: [TwitchEventKind: Date] = [:]
     @ObservationIgnored private var lastViewer: [String: Date] = [:]
     @ObservationIgnored private var printedRule: [TwitchEventKind: Date] = [:]
@@ -177,8 +179,14 @@ final class TwitchRules {
         self.preferences = preferences
         rules = preferences?.data(forKey: Self.rulesKey)
             .flatMap { try? JSONDecoder().decode([TwitchEventKind: TwitchRule].self, from: $0) } ?? [:]
-        ledger = preferences?.data(forKey: Self.deliveryKey)
-            .flatMap { try? JSONDecoder().decode(Ledger.self, from: $0) } ?? Ledger()
+        guard let stored = preferences?.object(forKey: Self.deliveryKey) else { return }
+        guard let data = stored as? Data,
+              let history = try? JSONDecoder().decode(Ledger.self, from: data) else {
+            pauseForLedgerIssue()
+            return
+        }
+        ledger = history
+        savedLedger = data
     }
 
     var requiredScopes: Set<String> {
@@ -215,7 +223,7 @@ final class TwitchRules {
     }
 
     func arm(broadcasterID: String? = nil) {
-        guard !isArmed else { return }
+        guard !isArmed, ledgerIssue == nil else { return }
         self.broadcasterID = broadcasterID
         intakeIssue = nil
         isArmed = true
@@ -252,9 +260,9 @@ final class TwitchRules {
             return nil
         }
         ledger.claimed.append(now)
+        guard persistLedger() else { return nil }
         printedRule[ticket.kind] = now
         if let viewer = ticket.viewerKey { printedViewer[viewer] = now }
-        persistLedger()
         discard(id)
         intakeIssue = nil
         return ticket
@@ -304,7 +312,7 @@ final class TwitchRules {
             return
         }
         for key in keys { ledger.observed[key] = now }
-        persistLedger()
+        guard persistLedger() else { return }
 
         if let redemptionKey, isUpdate {
             pending.removeAll { $0.redemptionKey == redemptionKey }
@@ -359,10 +367,29 @@ final class TwitchRules {
         )
     }
 
-    private func persistLedger() {
-        if let data = try? JSONEncoder().encode(ledger) {
-            preferences?.set(data, forKey: Self.deliveryKey)
+    private func pauseForLedgerIssue() {
+        stop()
+        ledgerIssue = "Live tickets paused because HowlSpool couldn’t verify the local event history. Restore a backup and reopen the app. Sample prints still work."
+        intakeIssue = ledgerIssue
+    }
+
+    private func persistLedger() -> Bool {
+        guard let preferences else { return true }
+        // Avoid replacing unexpected history. Reading back only verifies the in-process defaults value.
+        let current = preferences.object(forKey: Self.deliveryKey)
+        guard current == nil || current is Data,
+              (current as? Data) == savedLedger,
+              let data = try? JSONEncoder().encode(ledger) else {
+            pauseForLedgerIssue()
+            return false
         }
+        preferences.set(data, forKey: Self.deliveryKey)
+        guard preferences.data(forKey: Self.deliveryKey) == data else {
+            pauseForLedgerIssue()
+            return false
+        }
+        savedLedger = data
+        return true
     }
 
     private static func describe(_ kind: TwitchEventKind, event: TwitchEventPayload, rule: TwitchRule) -> String? {

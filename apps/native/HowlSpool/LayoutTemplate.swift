@@ -59,13 +59,7 @@ struct LayoutArtwork: Codable, Equatable, Sendable {
         case small = 96, medium = 176, full = 352
 
         var id: Self { self }
-        var title: String {
-            switch self {
-            case .small: "Small"
-            case .medium: "Medium"
-            case .full: "Full width"
-            }
-        }
+        var title: String { "\(rawValue) dots" }
     }
 
     var name: String

@@ -6,14 +6,11 @@
 //  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
 //
 
-import AppKit
-import CryptoKit
 import Foundation
-import Network
 import Security
 
 enum TwitchFailure: LocalizedError {
-    case invalidClient, noRules, openingBrowser, callbackUnavailable, callbackExpired, declined
+    case invalidClient, noRules, deviceExpired, authorizationPending, slowDown, declined
     case keychain, credentials, missingScopes, invalidResponse, authorizationRevoked
     case disconnected, invalidReconnect, request(Int)
 
@@ -21,9 +18,8 @@ enum TwitchFailure: LocalizedError {
         switch self {
         case .invalidClient: "Enter the Client ID of your public Twitch app."
         case .noRules: "Enable at least one Twitch rule."
-        case .openingBrowser: "HowlSpool couldn’t open the Twitch sign-in page."
-        case .callbackUnavailable: "Couldn’t bind the local Twitch sign-in port (42813)."
-        case .callbackExpired: "Twitch sign-in expired. Start again when ready."
+        case .deviceExpired: "The Twitch sign-in code expired. Start again."
+        case .authorizationPending, .slowDown: "Waiting for Twitch approval."
         case .declined: "Twitch sign-in was declined. You can try again."
         case .keychain: "HowlSpool couldn’t access Twitch credentials in your Mac Keychain."
         case .credentials: "Twitch credentials expired or changed. Start again to sign in."
@@ -79,7 +75,6 @@ struct TwitchCredentials: Codable {
 }
 
 enum TwitchAuthorization {
-    static let redirectURI = "http://localhost:42813/callback"
     private static let idHost = URL(string: "https://id.twitch.tv")!
 
     struct Token: Decodable {
@@ -110,27 +105,48 @@ enum TwitchAuthorization {
         }
     }
 
-    @MainActor
-    static func signIn(clientID: String, scopes: Set<String>) async throws -> Token {
-        let state = try randomString()
-        let verifier = try randomString()
-        let challenge = base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
-        var authorize = URLComponents(url: idHost.appending(path: "oauth2/authorize"), resolvingAgainstBaseURL: false)!
-        authorize.queryItems = [
-            .init(name: "client_id", value: clientID),
-            .init(name: "redirect_uri", value: redirectURI),
-            .init(name: "response_type", value: "code"),
-            .init(name: "state", value: state),
-            .init(name: "scope", value: scopes.sorted().joined(separator: " ")),
-            .init(name: "code_challenge", value: challenge),
-            .init(name: "code_challenge_method", value: "S256"),
-        ]
-        guard let url = authorize.url else { throw TwitchFailure.invalidClient }
-        let code = try await TwitchLoopback().waitForCode(state: state, opening: url)
-        return try await tokenRequest([
-            "client_id": clientID, "grant_type": "authorization_code", "code": code,
-            "redirect_uri": redirectURI, "code_verifier": verifier,
-        ])
+    struct DeviceCode: Decodable {
+        let device_code: String
+        let user_code: String
+        let verification_uri: URL
+        let expires_in: Int
+        let interval: Int
+
+        var isValid: Bool {
+            let url = verification_uri
+            return url.scheme == "https" && ["www.twitch.tv", "twitch.tv"].contains(url.host)
+                && url.user == nil && url.password == nil && url.port == nil && url.fragment == nil
+                && url.path == "/activate" && !user_code.isEmpty && !device_code.isEmpty
+                && (1...86_400).contains(expires_in) && (1...expires_in).contains(interval)
+        }
+    }
+
+    static func requestCode(clientID: String, scopes: Set<String>) async throws -> DeviceCode {
+        let data = try await post("device", ["client_id": clientID, "scopes": scopes.sorted().joined(separator: " ")])
+        let code = try JSONDecoder().decode(DeviceCode.self, from: data)
+        guard code.isValid else { throw TwitchFailure.invalidResponse }
+        return code
+    }
+
+    static func poll(_ code: DeviceCode, clientID: String, scopes: Set<String>) async throws -> Token {
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(code.expires_in)
+        var interval = code.interval
+        while clock.now + .seconds(interval) < deadline {
+            try await clock.sleep(for: .seconds(interval))
+            do {
+                return try await tokenRequest([
+                    "client_id": clientID, "scopes": scopes.sorted().joined(separator: " "),
+                    "device_code": code.device_code, "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+                ])
+            } catch TwitchFailure.authorizationPending {
+                continue
+            } catch TwitchFailure.slowDown {
+                interval += 5
+            }
+        }
+        try await clock.sleep(until: deadline)
+        throw TwitchFailure.deviceExpired
     }
 
     static func refresh(_ credential: TwitchCredentials) async throws -> Token {
@@ -150,11 +166,7 @@ enum TwitchAuthorization {
     }
 
     private static func tokenRequest(_ parameters: [String: String]) async throws -> Token {
-        var request = URLRequest(url: idHost.appending(path: "oauth2/token"))
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = formBody(parameters)
-        let response = try JSONDecoder().decode(Token.self, from: await TwitchHTTP.send(request))
+        let response = try JSONDecoder().decode(Token.self, from: await post("token", parameters))
         guard !response.accessToken.isEmpty, !response.refreshToken.isEmpty else { throw TwitchFailure.credentials }
         return response
     }
@@ -166,21 +178,27 @@ enum TwitchAuthorization {
             .joined(separator: "&").utf8)
     }
 
-    private static func randomString() throws -> String {
-        var bytes = Data(count: 32)
-        let result = bytes.withUnsafeMutableBytes { buffer in
-            guard let base = buffer.baseAddress else { return errSecAllocate }
-            return SecRandomCopyBytes(kSecRandomDefault, buffer.count, base)
+    private static func post(_ endpoint: String, _ parameters: [String: String]) async throws -> Data {
+        var request = URLRequest(url: idHost.appending(path: "oauth2/\(endpoint)"))
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = formBody(parameters)
+        let (data, response) = try await TwitchHTTP.session.data(for: request)
+        guard let http = response as? HTTPURLResponse, data.count <= 65_536 else {
+            throw TwitchFailure.invalidResponse
         }
-        guard result == errSecSuccess else { throw TwitchFailure.credentials }
-        return base64URL(bytes)
-    }
-
-    private static func base64URL(_ bytes: Data) -> String {
-        bytes.base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
+        if (200..<300).contains(http.statusCode) { return data }
+        if http.statusCode == 400 {
+            struct Failure: Decodable { let message: String }
+            switch (try? JSONDecoder().decode(Failure.self, from: data))?.message.lowercased() {
+            case "authorization_pending": throw TwitchFailure.authorizationPending
+            case "slow_down": throw TwitchFailure.slowDown
+            case "access_denied": throw TwitchFailure.declined
+            case "invalid device code", "expired_token": throw TwitchFailure.deviceExpired
+            default: break
+            }
+        }
+        throw TwitchFailure.request(http.statusCode)
     }
 }
 
@@ -220,140 +238,5 @@ enum TwitchKeychain {
     static func delete() throws {
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw TwitchFailure.keychain }
-    }
-}
-
-@MainActor
-private final class TwitchLoopback {
-    private var listener: NWListener?
-    private var continuation: CheckedContinuation<String, Error>?
-    private var deadline: Task<Void, Never>?
-    private var peers: [UUID: NWConnection] = [:]
-    private var claimed = false
-    private static let endpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: 42813)
-
-    func waitForCode(state: String, opening url: URL) async throws -> String {
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = Self.endpoint
-        let listener: NWListener
-        do { listener = try NWListener(using: parameters) }
-        catch { throw TwitchFailure.callbackUnavailable }
-        self.listener = listener
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                self.continuation = continuation
-                guard !Task.isCancelled else {
-                    finish(.failure(CancellationError()))
-                    return
-                }
-                deadline = Task { [weak self] in
-                    do { try await Task.sleep(for: .seconds(120)) } catch { return }
-                    self?.finish(.failure(TwitchFailure.callbackExpired))
-                }
-                listener.stateUpdateHandler = { [weak self] status in
-                    Task { @MainActor in
-                        guard let self, self.continuation != nil else { return }
-                        if status == .ready, !NSWorkspace.shared.open(url) {
-                            self.finish(.failure(TwitchFailure.openingBrowser))
-                        } else {
-                            switch status {
-                            case .failed, .waiting: self.finish(.failure(TwitchFailure.callbackUnavailable))
-                            default: break
-                            }
-                        }
-                    }
-                }
-                listener.newConnectionHandler = { [weak self] connection in
-                    Task { @MainActor in
-                        guard let self, self.continuation != nil, !self.claimed, self.peers.count < 4 else {
-                            connection.cancel()
-                            return
-                        }
-                        let id = UUID()
-                        self.peers[id] = connection
-                        connection.start(queue: .main)
-                        self.read(connection, id: id, state: state, buffered: Data())
-                    }
-                }
-                listener.start(queue: .main)
-            }
-        } onCancel: {
-            Task { @MainActor in self.finish(.failure(CancellationError())) }
-        }
-    }
-
-    private func read(_ connection: NWConnection, id: UUID, state: String, buffered: Data) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] content, _, complete, error in
-            Task { @MainActor in
-                guard let self, self.peers[id] != nil else { return }
-                let data = buffered + (content ?? Data())
-                let terminator = Data("\r\n\r\n".utf8)
-                if data.count <= 8192, let end = data.range(of: terminator), !self.claimed {
-                    let request = String(data: data[..<end.lowerBound], encoding: .utf8) ?? ""
-                    let result = TwitchLoopbackRequest.parse(request, state: state)
-                    if let result {
-                        self.claimed = true
-                        self.listener?.cancel()
-                        self.reply(connection, id: id, result: result)
-                    } else {
-                        self.reply(connection, id: id, result: nil)
-                    }
-                } else if complete || error != nil || data.count > 8192 || self.claimed {
-                    self.peers.removeValue(forKey: id)?.cancel()
-                } else {
-                    self.read(connection, id: id, state: state, buffered: data)
-                }
-            }
-        }
-    }
-
-    private func reply(_ connection: NWConnection, id: UUID, result: Result<String, Error>?) {
-        let body: String = result == nil
-            ? "This is not the active HowlSpool sign-in callback."
-            : "Return to HowlSpool to check your Twitch sign-in."
-        let status = result == nil ? "400 Bad Request" : "200 OK"
-        let message = "HTTP/1.1 \(status)\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n\(body)"
-        connection.send(content: Data(message.utf8), completion: .contentProcessed { [weak self] _ in
-            Task { @MainActor in
-                self?.peers.removeValue(forKey: id)?.cancel()
-                if let result { self?.finish(result) }
-            }
-        })
-    }
-
-    private func finish(_ result: Result<String, Error>) {
-        guard let continuation else { return }
-        self.continuation = nil
-        deadline?.cancel()
-        deadline = nil
-        listener?.cancel()
-        listener = nil
-        for peer in peers.values { peer.cancel() }
-        peers.removeAll()
-        continuation.resume(with: result)
-    }
-}
-
-enum TwitchLoopbackRequest {
-    static func parse(_ request: String, state: String) -> Result<String, Error>? {
-        let lines = request.components(separatedBy: "\r\n")
-        guard let first = lines.first else { return nil }
-        let parts = first.split(separator: " ")
-        let hosts = lines.dropFirst().filter { $0.lowercased().hasPrefix("host:") }
-        guard parts.count == 3, parts[0] == "GET", parts[2] == "HTTP/1.1",
-              hosts.count == 1, hosts[0].dropFirst(5).trimmingCharacters(in: .whitespaces).lowercased() == "localhost:42813",
-              parts[1].hasPrefix("/callback?"),
-              let url = URLComponents(string: String(parts[1])),
-              url.path == "/callback", url.fragment == nil,
-              let fields = url.queryItems else { return nil }
-        func one(_ name: String) -> String? {
-            let values = fields.filter { $0.name == name }
-            return values.count == 1 ? values[0].value : nil
-        }
-        guard one("state") == state else { return nil }
-        if one("error") != nil { return .failure(TwitchFailure.declined) }
-        guard let code = one("code"), (1...256).contains(code.utf8.count),
-              code.utf8.allSatisfy({ (33...126).contains($0) }) else { return nil }
-        return .success(code)
     }
 }
