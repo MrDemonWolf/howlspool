@@ -21,10 +21,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+      - name: Check Swift headers against Git history
+        run: bun run check:headers
       - name: Build and test the offline guide
         run: bun run test
       - name: Attach guide and artwork
@@ -57,6 +60,8 @@ jobs:
             -derivedDataPath DerivedData/CI -quiet CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             PRODUCT_BUNDLE_IDENTIFIER=com.mrdemonwolf.howlspool.ci build
           codesign --verify --deep --strict DerivedData/CI/Build/Products/Release/HowlSpool.app
+          plutil -lint DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Resources/PrivacyInfo.xcprivacy
+          cmp LICENSE DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Resources/LICENSE
       - name: Package macOS QA build
         if: github.event_name != 'pull_request'
         run: |

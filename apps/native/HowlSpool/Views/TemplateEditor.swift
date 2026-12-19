@@ -1,10 +1,18 @@
+//
+//  TemplateEditor.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 import SwiftUI
 
 struct TemplateEditor: View {
     @Binding var draft: LayoutTemplate
     let isSaved: Bool
     let saveIssue: String?
-    let canPrint: Bool
+    let canReview: Bool
     let assets: AssetLibrary
     let save: (LayoutTemplate, Bool) throws -> Void
     let remove: () throws -> Void
@@ -16,11 +24,12 @@ struct TemplateEditor: View {
     @State private var issue: String?
     @State private var assetTarget: AssetTarget?
     @State private var confirmingRemoval = false
-    @State private var narrowPane = EditorPane.edit
+    @State private var pane = EditorPane.edit
+    @State private var editingBody = false
     @State private var previewOnly = false
 
     private enum EditorPane: Hashable {
-        case edit, preview
+        case edit, format, preview
     }
 
     private enum AssetTarget: Hashable, Identifiable {
@@ -30,27 +39,32 @@ struct TemplateEditor: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.width < 665
+            let compact = geometry.size.width < 680
             VStack(spacing: 0) {
                 header(compact: compact)
-                if compact {
-                    Picker("Editor pane", selection: $narrowPane) {
-                        Text("Edit").tag(EditorPane.edit)
-                        Text("Preview").tag(EditorPane.preview)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
-                }
                 Divider()
                 if compact {
-                    if narrowPane == .edit { form } else { preview }
+                    panePicker(compact: true)
+                    if previewOnly {
+                        preview
+                    } else {
+                        editor
+                        if let renderIssue, rendered == draft {
+                            Label(renderIssue, systemImage: "exclamationmark.triangle")
+                                .font(.callout)
+                                .padding(.horizontal, 20)
+                                .padding(.bottom, 12)
+                        }
+                    }
                 } else if previewOnly {
                     preview
                 } else {
                     HStack(spacing: 0) {
-                        form.frame(width: geometry.size.width * 0.51)
+                        VStack(spacing: 0) {
+                            panePicker(compact: false)
+                            editor
+                        }
+                        .frame(width: min(520, geometry.size.width * 0.52))
                         Divider()
                         preview
                     }
@@ -79,45 +93,68 @@ struct TemplateEditor: View {
 
     private func header(compact: Bool) -> some View {
         HStack(spacing: 10) {
-            Text(draft.kind.title)
+            Text(isSaved && !draft.name.isEmpty ? draft.name : draft.kind.title)
                 .font(.title2.weight(.semibold))
                 .lineLimit(1)
-                .layoutPriority(1)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if !compact {
                 Button(previewOnly ? "Show Editor" : "Preview Only", systemImage: previewOnly ? "slider.horizontal.3" : "eye") {
                     previewOnly.toggle()
                 }
-                .labelStyle(.iconOnly)
-                .help(previewOnly ? "Show Editor" : "Preview Only")
+                .fixedSize()
             }
-            Menu {
-                if isSaved {
-                    Button("Save Changes") { saveTemplate(asCopy: false) }
-                        .keyboardShortcut("s", modifiers: .command)
-                }
-                Button("Save as New Template") { saveTemplate(asCopy: true) }
-                    .keyboardShortcut("s", modifiers: isSaved ? [.command, .shift] : .command)
-                if isSaved {
+            Button(isSaved ? "Save Changes" : "Save Template") {
+                saveTemplate(asCopy: !isSaved)
+            }
+            .keyboardShortcut("s", modifiers: .command)
+            .disabled(saveIssue != nil)
+            .fixedSize()
+            if isSaved {
+                Menu {
+                    Button("Save as New Template") { saveTemplate(asCopy: true) }
+                        .keyboardShortcut("s", modifiers: [.command, .shift])
                     Divider()
                     Button("Delete Saved Template…", role: .destructive) { confirmingRemoval = true }
+                } label: {
+                    Label("More Template Actions", systemImage: "ellipsis.circle")
                 }
-            } label: {
-                Label("Save Template", systemImage: "folder.badge.plus")
+                .labelStyle(.iconOnly)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("Save a copy or delete this template")
+                .disabled(saveIssue != nil)
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .disabled(saveIssue != nil)
             Button("Review Print", systemImage: "printer") {
                 guard rendered == draft, let raster else { return }
                 review(raster)
             }
             .buttonStyle(.borderedProminent)
+            .fixedSize()
             .keyboardShortcut("p", modifiers: .command)
-            .disabled(!canPrint || rendered != draft || raster == nil)
-            .help(canPrint ? "Review one copy" : "Choose a printer in Printer Setup")
+            .disabled(!canReview || rendered != draft || raster == nil)
+            .help("Check the layout, paper length and printer before sending")
         }
-        .padding(16)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+    }
+
+    private func panePicker(compact: Bool) -> some View {
+        Picker("Editor pane", selection: Binding(
+            get: { previewOnly ? .preview : pane },
+            set: { choice in
+                previewOnly = choice == .preview
+                if !previewOnly { pane = choice }
+            }
+        )) {
+            Text("Edit").tag(EditorPane.edit)
+            Text("Format").tag(EditorPane.format)
+            if compact { Text("Preview").tag(EditorPane.preview) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
     }
 
     private var preview: some View {
@@ -129,66 +166,136 @@ struct TemplateEditor: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var form: some View {
-        Form {
-            Section("Content") {
-                TextField("Template name", text: $draft.name)
-                if draft.kind == .news {
-                    NewspaperOptions(style: Binding(get: { draft.newsStyle ?? .classic }, set: { draft.newsStyle = $0 }))
-                    TextField("Masthead", text: detail(\.reference))
-                    TextField("Date", text: detail(\.date))
+    private var editor: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if let saveIssue {
+                    Label(saveIssue, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
                 }
-                if draft.kind != .custom { TextField(headingLabel, text: $draft.title) }
-                switch draft.kind {
-                case .note, .photo:
-                    multiline(draft.kind == .photo ? "Caption" : "Note", text: $draft.body)
-                case .receipt:
-                    receiptFields
-                case .research:
-                    TextField("Source", text: detail(\.reference), prompt: Text("Author, title, page or URL"))
-                    TextField("Recorded", text: detail(\.date))
-                    multiline("Finding", text: $draft.body)
-                    multiline("Evidence", text: detail(\.secondary))
-                    multiline("Next step", text: detail(\.followUp))
-                case .news:
-                    multiline("Deck (optional)", text: detail(\.followUp))
-                    TextField("Byline", text: detail(\.secondary))
-                    multiline("Story", text: $draft.body)
-                case .invoice:
-                    TextField("Invoice number", text: detail(\.reference))
-                    TextField("Issued", text: detail(\.date))
-                    TextField("From", text: detail(\.secondary))
-                    TextField("To", text: detail(\.followUp))
-                    receiptFields
-                    multiline("Payment note", text: $draft.body)
-                case .custom:
-                    EmptyView()
+                if pane == .format {
+                    formatting
+                } else {
+                    content
                 }
             }
-            if draft.kind == .custom {
-                CustomBlocksEditor(blocks: Binding(
-                    get: { draft.blocks ?? [] },
-                    set: { draft.blocks = $0 }
-                )) { assetTarget = .block($0) }
-            } else {
-                artworkSection
-                Section("Typography") {
-                    DisclosureGroup("Heading") { FontOptions(font: $draft.titleFont) }
-                    DisclosureGroup(draft.kind.usesLineItems ? "Items and totals" : "Body") {
-                        FontOptions(font: $draft.bodyFont, showAlignment: !draft.kind.usesLineItems)
-                    }
-                }
-            }
-            if let saveIssue { Text(saveIssue).foregroundStyle(.secondary) }
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: 520, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .formStyle(.grouped)
+        .id(pane)
         .accessibilityIdentifier("templateEditor")
     }
 
+    @ViewBuilder private var content: some View {
+        field("Template name", text: $draft.name)
+        Divider()
+        if draft.kind == .news {
+            NewspaperOptions(style: Binding(get: { draft.newsStyle ?? .classic }, set: { draft.newsStyle = $0 }))
+            HStack(spacing: 12) {
+                field("Masthead", text: detail(\.reference))
+                field("Date", text: detail(\.date))
+                    .frame(width: 118)
+            }
+        }
+        if draft.kind == .photo { artworkSection }
+        if draft.kind != .custom { field(headingLabel, text: $draft.title) }
+        switch draft.kind {
+        case .note, .photo:
+            WritingField(title: draft.kind == .photo ? "Caption" : "Note", text: $draft.body)
+        case .receipt:
+            receiptFields
+            WritingField(title: "Footer", text: $draft.body, height: 58)
+        case .research:
+            field("Source", text: detail(\.reference), hint: "Author, title, page or URL")
+            field("Recorded", text: detail(\.date))
+            WritingField(title: "Finding", text: $draft.body)
+            WritingField(title: "Evidence", text: detail(\.secondary))
+            WritingField(title: "Next step", text: detail(\.followUp))
+        case .news:
+            field("Deck (optional)", text: detail(\.followUp), hint: "A short summary below the headline")
+            field("Byline", text: detail(\.secondary))
+            WritingField(title: "Story", text: $draft.body)
+        case .invoice:
+            HStack(spacing: 12) {
+                field("Invoice number", text: detail(\.reference))
+                field("Issued", text: detail(\.date))
+            }
+            HStack(spacing: 12) {
+                field("From", text: detail(\.secondary))
+                field("To", text: detail(\.followUp))
+            }
+            receiptFields
+            WritingField(title: "Payment note", text: $draft.body, height: 58)
+        case .custom:
+            CustomBlocksEditor(blocks: Binding(
+                get: { draft.blocks ?? [] },
+                set: { draft.blocks = $0 }
+            )) { assetTarget = .block($0) }
+        }
+        if draft.kind != .custom && draft.kind != .photo {
+            Divider()
+            artworkSection
+        }
+    }
+
+    private func field(_ title: String, text: Binding<String>, hint: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.callout.weight(.medium))
+            TextField(title, text: text, prompt: hint.map { Text($0) })
+                .controlSize(.large)
+        }
+    }
+
+    @ViewBuilder private var formatting: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Darkness").font(.headline)
+            Picker("Darkness", selection: $draft.darkness) {
+                ForEach(LayoutTemplate.Darkness.allCases) { Text($0.title).tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            Text("Adjusts the black pixels in the preview. Printer heat stays the same.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        Divider()
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Paper padding").font(.headline)
+            DotControl(title: "Side padding", value: $draft.horizontalPadding, range: LayoutTemplate.paddingRange)
+            DotControl(title: "Top & bottom", value: $draft.verticalPadding, range: LayoutTemplate.paddingRange)
+            let sides = PrinterProtocol.millimeters(forDots: draft.horizontalPadding)
+            let ends = PrinterProtocol.millimeters(forDots: draft.verticalPadding)
+            Text("About \(sides, format: .number.precision(.fractionLength(1))) mm on each side and \(ends, format: .number.precision(.fractionLength(1))) mm at each end.")
+                .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+        }
+        Divider()
+        if draft.kind == .custom {
+            Label("Change the font of each text block under Edit.", systemImage: "textformat")
+                .font(.callout).foregroundStyle(.secondary)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Typography").font(.headline)
+                Picker("Text style", selection: $editingBody) {
+                    Text(headingLabel).tag(false)
+                    Text(draft.kind.usesLineItems ? "Items and totals" : "Body").tag(true)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                FontOptions(font: editingBody ? $draft.bodyFont : $draft.titleFont,
+                            showAlignment: !editingBody || !draft.kind.usesLineItems)
+            }
+        }
+    }
+
     private var artworkSection: some View {
-        Section("Image or logo") {
-            Button(draft.printableArtwork == nil ? "Choose Artwork…" : "Change Artwork…") {
-                assetTarget = .template
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Image or logo").font(.headline)
+                Spacer()
+                Button(draft.printableArtwork == nil ? "Choose Artwork…" : "Change Artwork…",
+                       systemImage: "photo") { assetTarget = .template }
             }
             if let original = draft.printableArtwork {
                 ArtworkOptions(artwork: Binding(
@@ -228,15 +335,29 @@ struct TemplateEditor: View {
     }
 
     private var receiptFields: some View {
-        Group {
-            Picker("Currency", selection: $draft.currencyCode) {
-                ForEach(LayoutTemplate.currencies, id: \.self) { Text($0).tag($0) }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Items").font(.headline)
+                Spacer()
+                Picker("Currency", selection: $draft.currencyCode) {
+                    ForEach(LayoutTemplate.currencies, id: \.self) { Text($0).tag($0) }
+                }
+                .fixedSize()
+            }
+            if !draft.items.isEmpty {
+                HStack {
+                    Text("Description")
+                    Spacer()
+                    Text("Price").padding(.trailing, 24)
+                }
+                .font(.callout.weight(.medium))
             }
             ForEach($draft.items) { $item in
                 HStack {
                     TextField("Item", text: $item.name)
                         .accessibilityLabel("Item description")
                     TextField("Price", text: $item.amount)
+                        .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 82)
                         .accessibilityLabel("Item price")
@@ -245,7 +366,8 @@ struct TemplateEditor: View {
                     } label: {
                         Image(systemName: "minus.circle")
                     }
-                    .accessibilityLabel("Remove item")
+                    .accessibilityLabel("Remove item \(item.name)")
+                    .help("Remove item")
                     .buttonStyle(.borderless)
                 }
             }
@@ -276,10 +398,6 @@ struct TemplateEditor: View {
                 draft.details = details
             }
         )
-    }
-
-    private func multiline(_ title: String, text: Binding<String>) -> some View {
-        TextField(title, text: text, axis: .vertical).lineLimit(2...6)
     }
 
     private func updatePreview(for snapshot: LayoutTemplate) async {
@@ -320,24 +438,86 @@ struct TemplateEditor: View {
     }
 }
 
+private struct WritingField: View {
+    let title: String
+    @Binding var text: String
+    var height: CGFloat = 104
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.callout.weight(.medium))
+            TextEditor(text: $text)
+                .font(.body)
+                .scrollContentBackground(.hidden)
+                .focused($focused)
+                .accessibilityLabel(title)
+                .padding(6)
+                .frame(height: height)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 7)
+                        .stroke(focused ? Color.accentColor : Color(nsColor: .separatorColor),
+                                lineWidth: focused ? 2 : 1)
+                        .allowsHitTesting(false)
+                }
+        }
+    }
+}
+
+private struct DotControl: View {
+    let title: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title).frame(width: 92, alignment: .leading)
+            Slider(value: Binding(get: { Double(value) }, set: { value = Int($0.rounded()) }),
+                   in: Double(range.lowerBound)...Double(range.upperBound)) {
+                Text(title)
+            }
+            .labelsHidden()
+            .accessibilityValue("\(value) dots")
+            Text("\(value) dots")
+                .monospacedDigit()
+                .frame(width: 53, alignment: .trailing)
+            Stepper(title, value: $value, in: range)
+                .labelsHidden()
+                .accessibilityValue("\(value) dots")
+        }
+    }
+}
+
 struct FontOptions: View {
     @Binding var font: LayoutFont
     var showAlignment = true
     @State private var choosingFace = false
 
     var body: some View {
-        LabeledContent("Typeface") {
-            Button(font.postScriptName) { choosingFace = true }
-                .accessibilityLabel("Choose typeface, \(font.postScriptName)")
-        }
-        .sheet(isPresented: $choosingFace) {
-            FontChooser(selected: $font.postScriptName)
-        }
-        Stepper("Size · \(font.size) dots", value: $font.size, in: 12...72)
-        Stepper("Line spacing · \(font.lineSpacing) dots", value: $font.lineSpacing, in: 0...20)
-        if showAlignment {
-            Picker("Alignment", selection: $font.alignment) {
-                ForEach(LayoutFont.Alignment.allCases) { Text($0.title).tag($0) }
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                choosingFace = true
+            } label: {
+                HStack {
+                    Image(systemName: "textformat")
+                    Text(font.postScriptName).lineLimit(1)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").foregroundStyle(.secondary)
+                }
+            }
+            .controlSize(.large)
+            .accessibilityLabel("Choose typeface, \(font.postScriptName)")
+            .sheet(isPresented: $choosingFace) {
+                FontChooser(selected: $font.postScriptName)
+            }
+            DotControl(title: "Size", value: $font.size, range: 12...72)
+            DotControl(title: "Line spacing", value: $font.lineSpacing, range: 0...20)
+            if showAlignment {
+                Picker("Alignment", selection: $font.alignment) {
+                    ForEach(LayoutFont.Alignment.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
         }
     }
@@ -360,8 +540,12 @@ private struct FontChooser: View {
                     dismiss()
                 } label: {
                     HStack {
-                        Text(choice.title)
+                        Text(choice.title).lineLimit(1)
                         Spacer()
+                        Text("Aa 123")
+                            .font(.custom(choice.id, size: 17))
+                            .lineLimit(1)
+                            .accessibilityHidden(true)
                         if choice.id == selected { Image(systemName: "checkmark") }
                     }
                     .contentShape(Rectangle())

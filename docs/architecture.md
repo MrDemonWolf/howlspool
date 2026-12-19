@@ -44,7 +44,7 @@ Manual fields, local artwork or an approved Twitch ticket
 - **Storage.** The app saves Codable templates as versioned JSON using atomic replacement in the app container. If the library cannot load, the original remains on disk and saving is paused. Printer selection and Twitch rules stay in local preferences. Authorized Twitch tokens go in the Mac Keychain.
 - **Device variation.** Keep row width, bit order, status and framing in the CTP500TL encoder. The layout engine needs printable dimensions only. Add a second encoder after another device passes its own paper test. Skip a plugin system.
 
-The signed target has Bluetooth and read-only access for user-selected photos. Twitch uses outgoing network access and opens a short-lived loopback listener during sign-in. The local build uses `com.mrdemonwolf.howlspool` and the MrDemonWolf, Inc. Developer ID. Secure timestamping and notarization are release steps. [Apple's Bluetooth entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.bluetooth)
+The signed target has Bluetooth and read-only access for user-selected photos. Twitch uses outgoing network access and opens a short-lived loopback listener during sign-in. The local build uses `com.mrdemonwolf.howlspool` and the MrDemonWolf, Inc. Developer ID. Secure timestamps and notarization apply to direct downloads. Store distribution uses App Store Connect and Apple-managed updates. [Apple's Bluetooth entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.bluetooth) · [Distribution review](distribution.md)
 
 ## Editor and preview
 
@@ -52,7 +52,7 @@ The signed target has Bluetooth and read-only access for user-selected photos. T
 
 **Fonts.** Choose an installed face for the heading and body, including bold and italic faces. Size and line spacing use dots. Templates store each face's PostScript name. The preview warns when a face or glyph needs substitution. [Compare four faces](getting-started.md#compare-typefaces)
 
-**Paper.** The app uses 384 dots with provisional 16-dot side insets, a 448-row content cap and a fixed 96-row feed. Review shows the estimated length including feed. The preview stays black on white. Photo mode offers high contrast or dithering. Check placement and legibility on paper before relying on a dense or long print.
+**Paper.** Each 384-dot row is 48 bytes. Templates default to 16 dots on each side and 14 at each end. Both controls allow 0–48 dots per edge. The 448-row content cap includes that padding. Review shows the design plus 64, 80 or 96 blank rows for tearing. The last option matches the first physical test. Photo mode offers high contrast or dithering. Darkness changes which gray pixels become black. [Print controls](getting-started.md#adjust-the-strip)
 
 **Artwork.** Built-in stamps and imported PNG, JPEG and HEIC files share one picker. Normalize imports once and store the grayscale copies in the local app container. Saved templates take their own image snapshot. A template remains printable after its artwork is removed from the library.
 
@@ -60,7 +60,11 @@ The signed target has Bluetooth and read-only access for user-selected photos. T
 
 ## Desktop, mobile and accessibility
 
-The Mac window uses a fixed sidebar with separate editor and preview panes. Narrow windows put the editor and preview in tabs. Preview Only frees the content width for the paper, and Fit and 2× control how the dots display. Command-P opens review. Block move buttons work by keyboard. For a future iPhone app, use separate edit and preview views and foreground printing.
+The Mac window keeps the template list below the title bar. Templates, tools and saved work have separate sections, following Apple's [sidebar guidance](https://developer.apple.com/design/human-interface-guidelines/sidebars). Printer status has its own row so a long message cannot cover the list. A single **Printer Setup** button stays in reach.
+
+The editor borrows the separation of writing and formatting from [Pages](https://support.apple.com/en-ca/guide/pages/tan0870f78aa/mac). Visible labels stay above editable text. Under 680 points of content width, **Preview** joins **Edit** and **Format** in a [segmented control](https://developer.apple.com/design/human-interface-guidelines/segmented-controls). Wider windows show the paper alongside the editor. **Preview Only** frees the full content width. **Fit** and **2×** change the display scale without changing the print.
+
+As in the [Mac print dialog](https://support.apple.com/en-gb/guide/mac-help/mh35838/mac), Command-P opens a preview with settings. Printer selection returns to that review. Only **Print One Copy** authorizes output. Block move buttons work by keyboard. For a future iPhone app, use separate edit and preview views and foreground printing.
 
 Apply [SwiftUI accessibility](https://developer.apple.com/documentation/swiftui/view-accessibility) to the actual text and field order. Expose a readable transcript, image descriptions and estimated length alongside the pixels. Respect text scaling, contrast and reduced motion without changing the print layout. Test VoiceOver, keyboard-only operation and non-color error cues.
 

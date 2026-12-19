@@ -1,12 +1,44 @@
+//
+//  PrinterProtocol.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 import Foundation
+
+struct PrintOptions: Equatable, Sendable {
+    // Only slow the Mac's transmission. The printer's motor and heat settings stay fixed.
+    enum Pacing: Int, CaseIterable, Sendable {
+        case normal = 14, slower = 20, slowest = 28
+
+        var interval: Duration { .milliseconds(rawValue) }
+    }
+
+    enum Feed: Int, CaseIterable, Sendable {
+        case short = 64, medium = 80, standard = 96
+    }
+
+    var pacing: Pacing = .normal
+    var feed: Feed = .standard
+
+    func lengthInMillimeters(contentRows: Int) -> Double {
+        PrinterProtocol.millimeters(forDots: contentRows + feed.rawValue)
+    }
+}
 
 enum PrinterProtocol {
     static let width = 384
     static let bytesPerRow = width / 8
-    static let tearRows = 96
+    static let tearRows = PrintOptions.Feed.standard.rawValue
     static let maxContentRows = 448
     static let maxFrameLength = bytesPerRow + 8
     static let statusQuery = request(0xA3, [0])
+
+    static func millimeters(forDots count: Int) -> Double {
+        Double(count) * 25.4 / 200
+    }
 
     enum Reply: Equatable {
         case status(flags: UInt8)
@@ -27,6 +59,7 @@ enum PrinterProtocol {
 
     struct ReplyBuffer {
         private var bytes: [UInt8] = []
+        var hasPartialReply: Bool { !bytes.isEmpty }
 
         mutating func append(_ chunk: Data) throws -> [Reply] {
             guard bytes.count + chunk.count <= 512 else { throw ProtocolError.invalidReply }
@@ -53,7 +86,7 @@ enum PrinterProtocol {
         }
     }
 
-    static func jobFrames(rows: [Data]) throws -> [Data] {
+    static func jobFrames(rows: [Data], options: PrintOptions = PrintOptions()) throws -> [Data] {
         guard !rows.isEmpty, rows.count <= maxContentRows, rows.allSatisfy({ $0.count == bytesPerRow }) else {
             throw ProtocolError.invalidRows
         }
@@ -63,7 +96,7 @@ enum PrinterProtocol {
             request(0xAF, [0xB0, 0x36]),
             request(0xBE, [0]),
             request(0xBD, [0x14])
-        ] + rows.map { request(0xA2, $0) } + Array(repeating: feed, count: tearRows) + [
+        ] + rows.map { request(0xA2, $0) } + Array(repeating: feed, count: options.feed.rawValue) + [
             request(0xBD, [0]),
             statusQuery
         ]

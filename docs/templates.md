@@ -1,14 +1,6 @@
 # Template gallery
 
-Pick a starter in HowlSpool, replace the example content and review the strip before printing. These previews come from the app's renderer. They use the CTP500TL's 384-dot width and include provisional side margins. The app adds paper feed after the visible design.
-
-## Research card
-
-![Research card with a source, recorded date, finding, evidence and next step](../assets/template-research.png)
-
-Keep one finding per strip. Use the Source field for an author and page number, a short URL or an identifier from your digital notes. Put what you learned under Finding and what supports it under Evidence. Add one follow-up under Next step.
-
-Keep full citation details in your project notes, especially when the citation would take several lines on the strip. Mark exact quotations so they stay distinct from your own summary. [University of Oxford guidance on research notes](https://www.ox.ac.uk/students/academic/guidance/skills/research)
+Pick a starter in HowlSpool, replace the example content and review the strip before printing. These previews come from the app's renderer. They use the CTP500TL's 384-dot width and start with 16 dots of side padding. The app adds paper feed after the visible design.
 
 ## News brief
 
@@ -33,8 +25,8 @@ Use this as a short payment summary or a paper copy alongside a full digital inv
 | Photo with caption | A small image with a heading and one or two lines of context |
 | Custom layout | A strip made of text, divider and image blocks in your own order |
 
-Two ideas for a later pass are a **source slip** for one quotation and its citation, and a **stream highlight** with a timestamp, event and approved caption.
+In **Format**, adjust the printed tone and padding independently of the font. [Printing controls](getting-started.md#adjust-the-strip) explain the differences between padding and extra paper.
 
-Keep a named copy with **Save Template**. If a layout exceeds the height limit, shorten the content or choose a smaller type size and review again. The three gallery examples were verified digitally. Legibility on the physical printer still needs a paper check. [Printer setup](getting-started.md) · [Implementation plan](plan.md)
+Keep a named copy with **Save Template**. If a layout exceeds the height limit, shorten the content or choose a smaller type size and review again. Both gallery examples were verified digitally. Legibility on the physical printer still needs a paper check. [Printer setup](getting-started.md) · [Implementation plan](plan.md)
 
 Source references reviewed on 19 December 2026.

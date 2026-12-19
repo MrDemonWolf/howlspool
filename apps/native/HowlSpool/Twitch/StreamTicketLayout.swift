@@ -1,3 +1,11 @@
+//
+//  StreamTicketLayout.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 import Foundation
 
 enum StreamTicketLayout {
@@ -31,11 +39,15 @@ enum StreamTicketLayout {
             copy.postScriptName = "Georgia"
             copy.size = 20
         }
+        var ticket = LayoutTemplate.starter(.custom)
         var artwork: LayoutArtwork?
         if let style {
-            // The selected ticket layout owns spacing and size. Saved styles lend typefaces and art.
+            // Copy presentation only. Ticket text always comes from the approved event.
             title.postScriptName = style.titleFont.postScriptName
             copy.postScriptName = style.bodyFont.postScriptName
+            ticket.horizontalPadding = style.horizontalPadding
+            ticket.verticalPadding = style.verticalPadding
+            ticket.darkness = style.darkness
             artwork = style.printableArtwork
             artwork?.size = .small
         }
@@ -43,7 +55,6 @@ enum StreamTicketLayout {
         if let artwork { blocks.append(LayoutBlock(kind: .image, artwork: artwork)) }
         if layout != .compact { blocks.append(LayoutBlock(kind: .divider)) }
         blocks.append(LayoutBlock(kind: .text, text: body, font: copy))
-        var ticket = LayoutTemplate.starter(.custom)
         ticket.blocks = blocks
         let raster = try LayoutRenderer.render(ticket)
         guard raster.height <= maximumRows else {
@@ -56,7 +67,7 @@ enum StreamTicketLayout {
         case tooTall
 
         var errorDescription: String? {
-            "This Twitch ticket exceeds the 320-dot limit including feed. Shorten the text or choose a smaller title and body size."
+            "This ticket exceeds the 320-dot limit including feed. Try Compact, shorten the text or reduce the saved padding."
         }
     }
 }

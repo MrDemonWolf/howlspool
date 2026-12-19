@@ -1,6 +1,7 @@
 //
 //  PrinterProtocolTests.swift
 //  HowlSpool
+//
 //  Created by Nathanial Henniges on 2026-12-19.
 //  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
 //
@@ -15,6 +16,8 @@ import Testing
 @Suite("CTP500TL protocol")
 struct PrinterProtocolTests {
     private final class FixtureBundle: NSObject {}
+    private let ready = Data([0x51, 0x78, 0xA3, 0x01, 3, 0, 0, 0, 0, 0, 0xFF])
+    private let fault = Data([0x51, 0x78, 0xA3, 0x01, 3, 0, 4, 0, 0, 0xAB, 0xFF])
 
     @Test func checkedInTestStripProducesTheKnownJob() throws {
         let url = try #require(Bundle(for: FixtureBundle.self).url(forResource: "hello-world", withExtension: "png"))
@@ -67,10 +70,123 @@ struct PrinterProtocolTests {
         }
     }
 
+    @Test(arguments: PrintOptions.Pacing.allCases, PrintOptions.Feed.allCases)
+    func optionsOnlyChangeTimingAndBlankFeed(_ pacing: PrintOptions.Pacing, _ feed: PrintOptions.Feed) throws {
+        let rows = [Data(repeating: 0x01, count: 48), Data(repeating: 0x80, count: 48)]
+        let options = PrintOptions(pacing: pacing, feed: feed)
+        let frames = try PrinterProtocol.jobFrames(rows: rows, options: options)
+        let standard = try PrinterProtocol.jobFrames(rows: rows)
+        #expect(pacing.interval == .milliseconds(pacing.rawValue))
+        #expect(pacing.interval >= .milliseconds(14))
+        #expect((1...96).contains(feed.rawValue))
+        #expect(frames.prefix(6) == standard.prefix(6))
+        #expect(frames.suffix(2) == standard.suffix(2))
+        let blank = Data([0x51, 0x78, 0xA2, 0x00, 0x30, 0x00]) + Data(count: 49) + Data([0xFF])
+        let feedFrames = frames.dropFirst(6).dropLast(2)
+        #expect(feedFrames.count == feed.rawValue)
+        #expect(feedFrames.allSatisfy { $0 == blank })
+        let measured = options.lengthInMillimeters(contentRows: rows.count)
+        #expect(abs(measured - Double(rows.count + feedFrames.count) * 0.127) < 0.0001)
+    }
+
+    private func printJob() throws -> PrinterController.Job {
+        let frames = try PrinterProtocol.jobFrames(rows: [Data(count: 48)])
+        return PrinterController.Job(target: UUID(), frames: frames, pace: .milliseconds(14))
+    }
+
+    @Test func recoveryRequiresAnUnsentJobAndClearsStaleReplies() throws {
+        var job = try printJob()
+        #expect(try job.receive(ready.prefix(3), expectingStatus: true) == nil)
+        #expect(job.retryDiscovery() == true)
+        #expect(job.retryDiscovery() == false)
+        #expect(try job.receive(ready, expectingStatus: true) == 0)
+        #expect(job.interrupted("Lost link.", missingStatus: true) == .failed("Lost link."))
+        var started = try printJob()
+        started.index = 1
+        #expect(started.retryDiscovery() == false)
+        #expect(started.finalStatusProbe() == nil)
+        #expect(started.interrupted("Lost link.", missingStatus: true) ==
+            .checkPaper("Lost link. Check the paper before printing again."))
+    }
+
+    @Test func finalSilencePermitsOneQueryAndNoResend() throws {
+        var job = try printJob()
+        job.index = job.frames.count
+        job.paused = true
+        #expect(job.finalStatusProbe() == nil)
+        job.paused = false
+        #expect(job.finalStatusProbe() == PrinterProtocol.statusQuery)
+        #expect(job.finalStatusProbe() == nil)
+        #expect(job.retryDiscovery() == false)
+        #expect(job.index == job.frames.count)
+        #expect(job.interrupted("Lost link.", missingStatus: true) ==
+            .checkPaper("Sent, status unconfirmed. Check the paper before printing again."))
+        #expect(job.interrupted("Fault.", missingStatus: false) ==
+            .checkPaper("Fault. Check the paper before printing again."))
+    }
+
+    @Test func dryCheckAndPartialFinalReplyNeverSendExtraFrames() throws {
+        var check = PrinterController.Job(target: UUID(), frames: [], pace: .zero)
+        #expect(check.isCheck)
+        #expect(try check.receive(ready, expectingStatus: true) == 0)
+        #expect(check.finalStatusProbe() == nil)
+        var job = try printJob()
+        job.index = job.frames.count
+        #expect(try job.receive(ready.prefix(7), expectingStatus: true) == nil)
+        #expect(job.finalStatusProbe() == nil)
+        #expect(try job.receive(ready.dropFirst(7), expectingStatus: true) == 0)
+    }
+
+    @Test func aDelayedReplyCannotHideAPrinterFault() throws {
+        var job = try printJob()
+        #expect(throws: PrinterProtocol.ProtocolError.self) {
+            try job.receive(ready + ready, expectingStatus: true)
+        }
+        var waiting = try printJob()
+        waiting.index = waiting.frames.count
+        try #require(waiting.finalStatusProbe() != nil)
+        var success = waiting
+        var firstFault = waiting
+        #expect(try success.receive(ready + ready, expectingStatus: true) == 0)
+        #expect(try firstFault.receive(fault + ready, expectingStatus: true) == 4)
+        #expect(try waiting.receive(ready + fault.prefix(5), expectingStatus: true) == nil)
+        #expect(try waiting.receive(fault.dropFirst(5), expectingStatus: true) == 4)
+    }
+
+    @Test func separateRecheckNotificationsPreserveTheFinalFault() throws {
+        var job = try printJob()
+        job.index = job.frames.count
+        try #require(job.finalStatusProbe() != nil)
+        #expect(try job.receive(ready, expectingStatus: true) == nil)
+        #expect(job.interrupted("Status timeout.", missingStatus: true) == .sent)
+        var secondReady = job
+        #expect(try secondReady.receive(ready, expectingStatus: true) == 0)
+        #expect(try job.receive(fault.prefix(6), expectingStatus: true) == nil)
+        #expect(job.interrupted("Status timeout.", missingStatus: true) ==
+            .checkPaper("Sent, status unconfirmed. Check the paper before printing again."))
+        #expect(try job.receive(fault.dropFirst(6), expectingStatus: true) == 4)
+    }
+
+    @Test func aSplitPauseBlocksRowsUntilTheWholeResumeArrives() throws {
+        var job = try printJob()
+        let pause = Data([0x51, 0x78, 0xAE, 1, 1, 0, 0x10, 0x70, 0xFF])
+        let resume = Data([0x51, 0x78, 0xAE, 1, 1, 0, 0, 0, 0xFF])
+        #expect(job.canWrite)
+        for chunk in [pause.prefix(2), pause.dropFirst(2), resume.prefix(8)] {
+            #expect(try job.receive(chunk, expectingStatus: false) == nil)
+            #expect(!job.canWrite)
+        }
+        #expect(try job.receive(resume.dropFirst(8), expectingStatus: false) == nil)
+        #expect(job.canWrite)
+        #expect(try job.receive(ready.prefix(3), expectingStatus: false) == nil)
+        #expect(!job.canWrite)
+        #expect(throws: PrinterProtocol.ProtocolError.self) {
+            try job.receive(ready.dropFirst(3), expectingStatus: false)
+        }
+    }
+
     @Test(arguments: [1, 5, 8, 10])
     func decodesFragmentedAndCoalescedNotifications(splitAt index: Int) throws {
-        let ready = Data([0x51, 0x78, 0xA3, 0x01, 3, 0, 0, 0, 0, 0, 0xFF])
-        let fault = Data([0x51, 0x78, 0xA3, 0x01, 3, 0, 4, 0, 0, 0xAB, 0xFF])
         let pause = Data([0x51, 0x78, 0xAE, 0x01, 1, 0, 0x10, 0x70, 0xFF])
         let resume = Data([0x51, 0x78, 0xAE, 0x01, 1, 0, 0, 0, 0xFF])
         var buffer = PrinterProtocol.ReplyBuffer()

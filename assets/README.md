@@ -5,6 +5,8 @@
 The white torn receipt, navy paw and cyan printer form the HowlSpool
 symbol. Use the product mark separately from the MrDemonWolf company
 logo. The palette is navy `#091533`, cyan `#0FACED` and white.
+The [brand notice](NOTICE.txt) ships with the artwork download. The
+software's MIT license excludes the names, logos and icon artwork.
 
 | Asset | Use |
 | --- | --- |
@@ -40,8 +42,8 @@ bun run test
 ```
 
 Inspect the icon in dark, light and tinted appearances, including at
-small sizes. The future Xcode target should use the editable package
-directly. The artwork download includes the package, both SVGs, the two
+small sizes. The Xcode target uses the editable package directly.
+The artwork download includes the package, both SVGs, the two
 1024-pixel PNGs and the compiled ICNS.
 
 ## Type samples

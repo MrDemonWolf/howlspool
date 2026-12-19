@@ -1,3 +1,11 @@
+//
+//  LayoutRenderer.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 import CoreGraphics
 import CoreText
 import Foundation
@@ -21,8 +29,8 @@ enum LayoutError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .blank: "Add text or a photo with visible detail."
-        case .tooLong: "This layout exceeds the 448-dot print limit. Shorten the text or reduce the font size."
-        case .tooWide: "Text or an amount is wider than its column. Reduce the font size."
+        case .tooLong: "This layout exceeds the 448-dot print limit. Shorten the text or reduce padding or type size."
+        case .tooWide: "Text or an amount is wider than its column. Reduce side padding or type size."
         case .fontSize: "Choose a font size from 12 to 72 dots and line spacing from 0 to 20 dots."
         case .invalidPhoto: "Choose a readable JPEG, PNG, or HEIC photo under 20 MB and 25 megapixels."
         case .invalidCurrency: "Choose one of the supported receipt currencies."
@@ -35,8 +43,7 @@ enum LayoutError: LocalizedError {
 enum LayoutRenderer {
     static let width = 384
     static let maximumRows = 448
-    fileprivate static let margin = 16
-    fileprivate static let contentWidth = width - 2 * margin
+    private static let maximumPhotoWidth = LayoutArtwork.Size.full.rawValue
 
     static func installedFonts() -> [LayoutFontChoice] {
         let names = CTFontManagerCopyAvailablePostScriptNames() as? [String] ?? []
@@ -47,7 +54,7 @@ enum LayoutRenderer {
     }
 
     static func render(_ template: LayoutTemplate) throws -> LayoutRaster {
-        var page = try LayoutPage()
+        var page = try LayoutPage(template)
         if template.kind == .custom {
             let blocks = template.blocks ?? []
             guard blocks.count <= LayoutBlock.limit else { throw LayoutError.tooLong }
@@ -59,7 +66,7 @@ enum LayoutRenderer {
                 case .image: try addArtwork(block.artwork, to: &page)
                 }
             }
-            return try page.finish(height: page.cursor + LayoutPage.padding)
+            return try page.finish()
         }
         let artwork = template.printableArtwork
         let details = template.details ?? LayoutDetails()
@@ -72,7 +79,7 @@ enum LayoutRenderer {
         if artwork?.placement == .afterHeading { try addArtwork(artwork, to: &page) }
         switch template.kind {
         case .note:
-            if page.cursor > LayoutPage.padding && !template.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if page.hasContent && !template.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 try page.addRule()
             }
             try page.addText(template.body, style: template.bodyFont, fallback: "Helvetica")
@@ -84,7 +91,7 @@ enum LayoutRenderer {
         case .research:
             try page.addMetadata("Source", value: details.reference)
             try page.addMetadata("Recorded", value: details.date)
-            if page.cursor > LayoutPage.padding { try page.addRule() }
+            if page.hasContent { try page.addRule() }
             try page.addSection("Finding", text: template.body, style: template.bodyFont)
             try page.addSection("Evidence", text: details.secondary, style: template.bodyFont)
             try page.addSection("Next step", text: details.followUp, style: template.bodyFont)
@@ -94,7 +101,7 @@ enum LayoutRenderer {
             try page.addText(details.followUp, style: deckStyle, fallback: "Georgia")
             try page.addMetadata("By", value: details.secondary)
             try page.addText(template.body, style: template.bodyFont, fallback: "Georgia")
-            if newsStyle.hasClosingRule && page.cursor > LayoutPage.padding {
+            if newsStyle.hasClosingRule && page.hasContent {
                 try page.addRule(weight: newsStyle.ruleWeight)
             }
         case .invoice:
@@ -108,7 +115,7 @@ enum LayoutRenderer {
             break
         }
         if artwork?.placement == .atEnd { try addArtwork(artwork, to: &page) }
-        return try page.finish(height: page.cursor + LayoutPage.padding)
+        return try page.finish()
     }
 
     private static func addArtwork(_ artwork: LayoutArtwork?, to page: inout LayoutPage) throws {
@@ -160,10 +167,10 @@ enum LayoutRenderer {
         guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: contentWidth,
+            kCGImageSourceThumbnailMaxPixelSize: maximumPhotoWidth,
             kCGImageSourceShouldCacheImmediately: true,
         ] as CFDictionary) else { throw LayoutError.invalidPhoto }
-        let fit = min(1, CGFloat(contentWidth) / CGFloat(thumbnail.width),
+        let fit = min(1, CGFloat(maximumPhotoWidth) / CGFloat(thumbnail.width),
                       CGFloat(LayoutPage.maximumPhotoHeight) / CGFloat(thumbnail.height))
         let outputWidth = max(1, Int((CGFloat(thumbnail.width) * fit).rounded(.down)))
         let outputHeight = max(1, Int((CGFloat(thumbnail.height) * fit).rounded(.down)))
@@ -191,23 +198,31 @@ enum LayoutRenderer {
               let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetType(source) as String? == UTType.png.identifier,
               CGImageSourceGetCount(source) == 1,
-              let (width, height) = photoSize(source), width <= contentWidth, height <= LayoutPage.maximumPhotoHeight,
+              let (width, height) = photoSize(source), width <= maximumPhotoWidth, height <= LayoutPage.maximumPhotoHeight,
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw LayoutError.invalidPhoto }
         return image
     }
 }
 
 private struct LayoutPage {
-    static let padding = 14
     static let maximumPhotoHeight = 256
 
     let context: CGContext
-    var cursor = Self.padding
+    private let margin: Int
+    private let padding: Int
+    private let darkness: LayoutTemplate.Darkness
+    private var cursor: Int
+    private var contentWidth: Int { LayoutRenderer.width - 2 * margin }
+    var hasContent: Bool { cursor > padding }
     var transcript: [String] = []
     private var warnings: Set<String> = []
     private var ditherAreas: [CGRect] = []
 
-    init() throws {
+    init(_ template: LayoutTemplate? = nil) throws {
+        margin = template?.horizontalPadding ?? 0
+        padding = template?.verticalPadding ?? 0
+        darkness = template?.darkness ?? .normal
+        cursor = padding
         context = try Self.grayContext(width: LayoutRenderer.width, height: LayoutRenderer.maximumRows)
     }
 
@@ -317,17 +332,17 @@ private struct LayoutPage {
     }
 
     private mutating func reserve(_ height: Int, gap: Int) throws -> Int {
-        guard cursor + height + gap + Self.padding <= LayoutRenderer.maximumRows else { throw LayoutError.tooLong }
+        guard cursor + height + gap + padding <= LayoutRenderer.maximumRows else { throw LayoutError.tooLong }
         let top = cursor
         cursor += height + gap
         return top
     }
 
     mutating func addText(_ text: String, style: LayoutFont, fallback: String) throws {
-        let block = try measure(text, style: style, fallback: fallback, width: LayoutRenderer.contentWidth)
+        let block = try measure(text, style: style, fallback: fallback, width: contentWidth)
         guard !block.lines.isEmpty else { return }
         let top = try reserve(block.height, gap: 5)
-        draw(block, x: LayoutRenderer.margin, top: top)
+        draw(block, x: margin, top: top)
         transcript.append(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
@@ -353,12 +368,11 @@ private struct LayoutPage {
 
     mutating func addRule(weight: Int = 2, gap: Int = 7) throws {
         let top = try reserve(weight, gap: gap)
-        context.fill(CGRect(x: LayoutRenderer.margin, y: LayoutRenderer.maximumRows - top - weight,
-                            width: LayoutRenderer.contentWidth, height: weight))
+        context.fill(CGRect(x: margin, y: LayoutRenderer.maximumRows - top - weight, width: contentWidth, height: weight))
     }
 
     mutating func addPhoto(_ image: CGImage, mode: LayoutTemplate.PhotoMode, maxWidth: Int) throws {
-        let width = min(maxWidth, image.width)
+        let width = min(maxWidth, image.width, contentWidth)
         let height = max(1, image.height * width / image.width)
         let top = try reserve(height, gap: 7)
         let left = (LayoutRenderer.width - width) / 2
@@ -401,17 +415,17 @@ private struct LayoutPage {
             let line = CTLineCreateWithAttributedString(LayoutRenderer.attributed(price, font: priceFace))
             return Int(measure(line).width)
         }.max() ?? 0)
-        let labelWidth = LayoutRenderer.contentWidth - priceWidth - 12
+        let labelWidth = contentWidth - priceWidth - 12
         guard labelWidth >= 90 else { throw LayoutError.tooWide }
-        if cursor > Self.padding { try addRule() }
+        if hasContent { try addRule() }
         for (index, (label, price)) in zip(labels, prices).enumerated() {
             if index == labels.count - 1 && !amounts.isEmpty { try addRule() }
             let description = try measure(label, style: template.bodyFont, fallback: "Helvetica", width: labelWidth)
             let amount = try measure(price, style: priceStyle, fallback: "Helvetica", width: priceWidth)
             guard amount.lines.count == 1 else { throw LayoutError.tooWide }
             let top = try reserve(max(description.height, amount.height), gap: 4)
-            draw(description, x: LayoutRenderer.margin, top: top)
-            draw(amount, x: LayoutRenderer.margin + LayoutRenderer.contentWidth - priceWidth, top: top)
+            draw(description, x: margin, top: top)
+            draw(amount, x: margin + contentWidth - priceWidth, top: top)
             transcript.append("\(label): \(price)")
         }
     }
@@ -433,13 +447,22 @@ private struct LayoutPage {
         return integer * unit + padded
     }
 
-    func finish(height: Int) throws -> LayoutRaster {
+    func finish(height requestedHeight: Int? = nil) throws -> LayoutRaster {
+        guard requestedHeight != nil || hasContent else { throw LayoutError.blank }
+        let height = requestedHeight ?? cursor + padding
         let width = LayoutRenderer.width
         guard (1...LayoutRenderer.maximumRows).contains(height), let data = context.data else {
             throw LayoutError.renderFailed
         }
         let pixels = data.assumingMemoryBound(to: UInt8.self)
+        let offset = switch darkness {
+        case .lighter: -32
+        case .normal: 0
+        case .darker: 32
+        }
+        // Keep solid black and white intact at both ends of the dither matrix.
         let thresholds = [8, 136, 40, 168, 200, 72, 232, 104, 56, 184, 24, 152, 248, 120, 216, 88]
+            .map { min(255, max(1, $0 + offset)) }
         var rows = [Data]()
         var preview = [UInt8](repeating: 255, count: width * height)
         var markCount = 0
@@ -449,7 +472,7 @@ private struct LayoutPage {
                 let idx = y * width + x
                 let threshold = ditherAreas.contains { $0.contains(CGPoint(x: x, y: y)) }
                     ? thresholds[(y % 4) * 4 + x % 4]
-                    : 145
+                    : 145 + offset
                 if Int(pixels[idx]) < threshold {
                     row[x / 8] |= 1 << (x % 8)
                     preview[idx] = 0

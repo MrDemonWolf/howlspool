@@ -22,17 +22,35 @@ The [2025 quick start guide](https://manuals.plus/m/ca076ead508123df907158e581b4
 Open the signed local build from the project workspace. From the repository root with Xcode and the MrDemonWolf signing identity installed, run `./script/build_and_run.sh`. See the [release plan](plan.md#download-and-release-gate) for distribution status.
 
 1. Open **Printer Setup** and choose **Scan for Printers**. When macOS prompts for Bluetooth access, allow HowlSpool if you want it to connect.
-2. Choose your CTP500TL. Stop CorePrint on other devices before using HowlSpool.
+2. Choose your CTP500TL. Stop CorePrint on other devices. Use **Check Connection** to request printer status without moving the paper.
 3. Choose **Review Test Print**. Check the Hello World preview and select **Print One Copy**.
 4. Check the paper after the app reports the job was sent. If the app reports an interrupted job, look at the output and wait for the printer to stop before approving another copy.
 5. Pick a starter template. Edit the content and typefaces, then use **Save Template** to keep a local copy. **Review Print** uses the latest visible pixels. [Compare the layouts](templates.md)
+
+You can review a test strip or a layout before selecting a printer. Press **Command-P** in the editor to open review, then choose **Choose Printer** and **Back to Review**. The preview and options stay in place. **Cancel** leaves the draft open.
+
+## Adjust the strip
+
+Choose **Edit** to write, then **Format** to change the output. On a narrow window, choose **Preview** to inspect it. Every template has its own settings.
+
+| Control | What changes |
+| --- | --- |
+| Side padding | The same number of white dots on the left and right. More padding gives text less room to wrap. |
+| Top & bottom | White space above and below the design. The two padding settings each range from 0 to 48 dots, about 0–6 mm per edge. |
+| Darkness | Lighter, Normal or Darker changes which gray pixels print black, including fine text edges. Pure black and white stay unchanged. Compare an image or fine lettering in the preview. |
+| Bluetooth send speed | In **Review Print**, choose Normal, Slower or Slowest to space out the Bluetooth writes. Try a slower option if rows go missing. Printer motor speed and heater power stay fixed. |
+| Extra paper for tearing | Leave the tested 12 mm for the first print. Try approximately 10 or 8 mm if you want less blank paper. Check that the design clears the slot before tearing. |
+
+The editor shows the design itself. The print review includes the extra blank feed and an estimate of total length. The Mac remembers the last two controls across jobs, including samples. Physical measurements may vary.
+
+![Reviewing a News brief with the normal Bluetooth speed, 12 mm tear space and about 45 mm of paper in total](../assets/ui-review.png)
 
 ## Use your own images
 
 1. Choose **Assets → Import Images** and select PNG, JPEG or HEIC files. HowlSpool makes grayscale copies for printing and keeps them in a local library on this Mac.
 2. Open any starter and choose **Image or logo → Choose Artwork**. Select an imported image or one of the built-in stamps. Set size, position and print style.
 3. For more control, use **Custom layout** and add text, divider and image blocks. Move them up or down to change the order. Select a saved image for each image block.
-4. Review the strip at **Fit** or **2×**. Narrow windows use separate **Edit** and **Preview** tabs. In a wide window, **Preview Only** hides the editor temporarily.
+4. Review the strip at **Fit** or **2×**. Narrow windows have **Edit**, **Format** and **Preview** tabs. In a wide window, **Preview Only** hides the editor temporarily.
 
 Save a template when you want to reuse the design. Saved layouts keep their own copies of applied images, so removing an image from Assets does not remove it from an existing layout.
 
@@ -40,7 +58,9 @@ Save a template when you want to reuse the design. Saved layouts keep their own 
 
 A paired Bluetooth device can appear idle in System Settings. The successful test opened a separate Bluetooth Low Energy connection, asked for status and sent one image. No system printer queue was required. The printer stayed connected for two minutes without pings in a separate check.
 
-HowlSpool remembers your selected printer and opens a connection when you approve a job. The [Mac test record](printer.md) documents the Bluetooth profile and what it has demonstrated.
+**Blinking green** means pairing mode. HowlSpool remembers your selection, connects on demand and releases the link after the job. Leave the printer on and use **Printer Setup → Check Connection** first. If the check succeeds, no manual button press is needed to connect. If the indicator goes completely dark, check power and charge.
+
+**Missing final status** means the Mac did not get confirmation. One such job printed correctly on this CTP500TL. If the paper looks complete, choose **I Checked the Paper** and move on. A status check uses no paper and cannot tell you whether an earlier job printed. The [Mac test record](printer.md) documents the Bluetooth profile and what it has demonstrated.
 
 ## Troubleshooting
 

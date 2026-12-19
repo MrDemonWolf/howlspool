@@ -1,6 +1,7 @@
 //
 //  LayoutTests.swift
 //  HowlSpool
+//
 //  Created by Nathanial Henniges on 2026-12-19.
 //  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
 //
@@ -14,7 +15,7 @@ import UniformTypeIdentifiers
 
 @Suite("Layout and preview")
 struct LayoutTests {
-    @Test(arguments: LayoutTemplate.Kind.allCases)
+    @Test(arguments: LayoutTemplate.Kind.starters)
     func starterPreviewMatchesThePackedRaster(kind: LayoutTemplate.Kind) throws {
         let template = LayoutTemplate.starter(kind)
         let raster = try LayoutRenderer.render(template)
@@ -23,6 +24,81 @@ struct LayoutTests {
         #expect(raster.rows.allSatisfy { row in
             row.prefix(2).allSatisfy { $0 == 0 } && row.suffix(2).allSatisfy { $0 == 0 }
         })
+    }
+
+    @Test func savedResearchRemainsReadableOutsideTheStarterList() throws {
+        #expect(!LayoutTemplate.Kind.starters.contains(.research))
+        let original = LayoutTemplate.starter(.research)
+        let data = try JSONEncoder().encode(original)
+        let saved = try JSONDecoder().decode(LayoutTemplate.self, from: data)
+        #expect(saved.kind == .research)
+        #expect(saved.horizontalPadding == 16)
+        #expect(saved.verticalPadding == 14)
+        #expect(saved.darkness == .normal)
+        #expect(try LayoutRenderer.render(saved).rows == LayoutRenderer.render(original).rows)
+    }
+
+    @Test(arguments: [LayoutTemplate.Kind.receipt, .news, .custom])
+    func paddingReservesBothSidesAndBothEnds(kind: LayoutTemplate.Kind) throws {
+        var template = LayoutTemplate.starter(kind)
+        let original = try LayoutRenderer.render(template)
+        template.verticalPadding = .min
+        #expect(template.verticalPadding == 0)
+        #expect(try LayoutRenderer.render(template).height == original.height - 28)
+        template.horizontalPadding = .max
+        #expect(template.horizontalPadding == 48)
+        let narrow = try LayoutRenderer.render(template)
+        try verifyPreview(narrow)
+        #expect(narrow.rows.allSatisfy { row in
+            row.prefix(6).allSatisfy { $0 == 0 } && row.suffix(6).allSatisfy { $0 == 0 }
+        })
+        template.horizontalPadding = 16
+        template.verticalPadding = 14
+        #expect(try LayoutRenderer.render(template).rows == original.rows)
+    }
+
+    @Test func softwareDarknessChangesTextCoverage() throws {
+        var template = LayoutTemplate.starter(.note)
+        let counts = try LayoutTemplate.Darkness.allCases.map { tone in
+            template.darkness = tone
+            return try LayoutRenderer.render(template).rows.joined().reduce(0) { $0 + $1.nonzeroBitCount }
+        }
+        #expect(counts[0] < counts[1] && counts[1] < counts[2])
+    }
+
+    @Test(arguments: LayoutTemplate.PhotoMode.allCases)
+    func artworkFitsPaddedWidthAndKeepsBlackAndWhite(mode: LayoutTemplate.PhotoMode) throws {
+        let source = try #require(CGContext(
+            data: nil, width: 352, height: 44, bitsPerComponent: 8, bytesPerRow: 352,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        for (index, gray) in [CGFloat(0), 0.50, 0.62, 1].enumerated() {
+            source.setFillColor(gray: gray, alpha: 1)
+            source.fill(CGRect(x: index * 88, y: 0, width: 88, height: 44))
+        }
+        let png = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try #require(source.makeImage()), nil)
+        try #require(CGImageDestinationFinalize(destination))
+
+        var template = LayoutTemplate.starter(.photo)
+        template.title = ""
+        template.body = ""
+        template.artwork = LayoutArtwork(name: "Tone strip", png: png as Data, size: .full, mode: mode)
+        template.horizontalPadding = 48
+        template.verticalPadding = 0
+        let counts = try LayoutTemplate.Darkness.allCases.map { tone in
+            template.darkness = tone
+            let raster = try LayoutRenderer.render(template)
+            try verifyPreview(raster)
+            #expect(raster.height == 36 + 7)
+            #expect(raster.rows.prefix(36).allSatisfy { row in
+                row.prefix(6).allSatisfy { $0 == 0 } && row[7...13].allSatisfy { $0 == 255 }
+                    && row.suffix(14).allSatisfy { $0 == 0 }
+            })
+            return raster.rows.joined().reduce(0) { $0 + $1.nonzeroBitCount }
+        }
+        #expect(counts[0] < counts[1] && counts[1] < counts[2])
     }
 
     @Test func newLayoutsPreserveTheirReadingOrder() throws {
@@ -89,6 +165,25 @@ struct LayoutTests {
         #expect(throws: (any Error).self) {
             try StreamTicketLayout.render(heading: "Raid", body: String(repeating: "One line of text.\n", count: 9))
         }
+    }
+
+    @Test func savedPrintSettingsApplyToTicketsWithoutCopyingTemplateContent() throws {
+        var style = LayoutTemplate.starter(.note)
+        let original = try StreamTicketLayout.render(heading: "Raid", body: "12 viewers", style: style)
+        style.horizontalPadding = 40
+        style.verticalPadding = 18
+        style.darkness = .darker
+        let saved = try JSONDecoder().decode(LayoutTemplate.self, from: JSONEncoder().encode(style))
+        #expect(saved == style)
+        let ticket = try StreamTicketLayout.render(heading: "Raid", body: "12 viewers", style: saved)
+        #expect(ticket.height == original.height + 8)
+        #expect(ticket.transcript == "Raid\n12 viewers")
+        #expect(ticket.rows.allSatisfy { row in
+            row.prefix(5).allSatisfy { $0 == 0 } && row.suffix(5).allSatisfy { $0 == 0 }
+        })
+        style.darkness = .lighter
+        #expect(try StreamTicketLayout.render(heading: "Raid", body: "12 viewers", style: style).rows != ticket.rows)
+        try verifyPreview(ticket)
     }
 
     @Test func fontSelectionChangesTheDotsAndMissingFacesWarn() throws {
@@ -198,6 +293,8 @@ struct TemplateLibraryTests {
         """#.utf8)
         let template = try JSONDecoder().decode(LayoutTemplate.self, from: data)
         #expect(template.details == nil)
+        #expect(template.horizontalPadding == 16 && template.verticalPadding == 14)
+        #expect(template.darkness == .normal)
         #expect(try LayoutRenderer.render(template).transcript == "Keep this\nSaved already")
     }
 
@@ -207,6 +304,9 @@ struct TemplateLibraryTests {
         let file = directory.appending(path: "templates.json")
         var template = LayoutTemplate.starter(.receipt)
         template.name = "Café template"
+        template.horizontalPadding = 24
+        template.verticalPadding = 8
+        template.darkness = .darker
         template.titleFont.postScriptName = "Georgia-Bold"
         template.items.append(LayoutItem(name: "Tea", amount: "2.50"))
         let library = TemplateLibrary(file: file)

@@ -18,7 +18,9 @@ This is a reconstruction from the same Swift drawing instructions. It matched th
 | Result | 166 job frames submitted. The owner saw exactly one legible print. A later timeout message was a diagnostic timer race. The valid final reply had already been logged. |
 | Idle | A separate BLE session stayed connected at 30, 60, 90 and 120 seconds with no application writes. We closed it deliberately. The owner has seen disconnects. Longer idle, lid sleep and battery effects are unknown. |
 
-**Reconnect when there is work.** Keep a strong reference to the peripheral through a job, reuse a healthy link for a short burst and release it when idle. Skip periodic pings. A fresh status check before printing matters more than a green system Bluetooth indicator. CorePrint and HowlSpool should take turns.
+**Update from the signed app, 19 December 2026.** The owner saw a blinking green light and a missing final status warning, and confirmed that the job printed correctly. The [CTP500 manual](https://manuals.plus/m/ca076ead508123df907158e581b4d311addb8cbabb63e38c32b5d371d4b88f90) identifies blinking green as pairing mode. HowlSpool deliberately disconnects after a job. The light alone gives no evidence of sleep. The precise reason the final reply was missed is unknown.
+
+**Reconnect on demand.** Use **Printer Setup → Check Connection** with the saved printer. This opens a short session and asks for status without sending any image, feed, motor or energy frames. Leave periodic pings off. CorePrint and HowlSpool should take turns. An actual power-off may still require the button.
 
 ## How to talk to it
 
@@ -26,10 +28,13 @@ The usable interface is a local Bluetooth Low Energy service. GATT exposes named
 
 1. On explicit setup, request Bluetooth access. When `CBCentralManager` is powered on, scan briefly in the foreground. Show candidates to the owner. Use the advertised AF30 as a clue, then verify the selected peripheral. A generic name or signal strength alone is insufficient. Save the local peripheral identifier only on that Mac.
 2. Stop scanning, connect and discover AE30, then check AE01 and AE02 properties. Ignore other endpoints. A wrong profile, a second ambiguous device, or no response must stop the test. Never guess a write characteristic.
-3. Enable notifications, wait for subscription success, then send the state query once. Buffer fragmented or combined replies. Require the expected command, response marker, bounded length, CRC and trailer. Treat nonzero, unknown, stale or missing status as a stop. Keep just one query outstanding.
+3. Enable notifications, wait for subscription success, then send the preflight query once. Buffer fragmented or combined replies. Require the expected command, response marker, bounded length, CRC and trailer. A missing or invalid preflight prevents printing. A link failure can trigger one fresh scan for the same peripheral before the first job frame.
 4. Freeze the approved preview. Submit one complete frame per `.withoutResponse` write. Recheck `maximumWriteValueLength(for:)` every session. If below 56, stop until fragmentation is tested. Respect `canSendWriteWithoutResponse` and resume on `peripheralIsReady(toSendWriteWithoutResponse:)`. The trial spaced frames by roughly 14 ms. This is a starting point for calibration.
-5. Pause on device flow-control notifications (`AE` with nonzero data) and wait for zero to resume, with a bounded timeout. That behavior comes from community implementations and still needs an actual flow-control test. Respect host and printer backpressure independently.
-6. End the stream, ask for status, and cancel the timeout immediately when the matching response arrives. Resolve the job once. Only a physical check can confirm what appeared on paper. Show **Sent** or **Check paper**, with manual confirmation for the test print. After any job byte, a disconnect, cancellation or ambiguous timeout must never trigger an automatic resend.
+5. Pause writes as soon as an incomplete packet arrives. A flow-control notification (`AE` with nonzero data) holds the stream until a complete resume packet arrives or the send times out. This behavior comes from community implementations and still needs an actual flow-control test.
+6. End the stream and request status. After six seconds of silence, the app may send one extra `A3` status query. It skips that query if the link is unavailable, writes are blocked, the printer has paused or a partial reply is buffered. The final wait ends after 12 seconds total, or 16 seconds for jobs over 320 frames. These timeouts are app choices awaiting hardware validation.
+7. After a recheck, a ready reply stays provisional until the second reply or the deadline. A fault takes priority. One complete ready reply with no partial packet at the deadline counts as **Sent**. If no valid reply arrives, check the strip and acknowledge the unconfirmed result before approving another print. Even a valid status reply cannot confirm the contents of the paper.
+
+HowlSpool cancels pending writes when the window closes or macOS announces sleep. Already buffered paper may still move. The app never replays setup, image or feed frames after a send starts.
 
 Apple references checked 19 December 2026 include [central role operations](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/PerformingCommonCentralRoleTasks/PerformingCommonCentralRoleTasks.html), [write types](https://developer.apple.com/documentation/corebluetooth/cbperipheral/writevalue%28_%3Afor%3Atype%3A%29), [write length](https://developer.apple.com/documentation/corebluetooth/cbperipheral/maximumwritevaluelength%28for%3A%29) and [write readiness](https://developer.apple.com/documentation/corebluetooth/cbperipheral/cansendwritewithoutresponse).
 
@@ -53,6 +58,10 @@ The frame layout below is the observed working subset of the community “cat pr
 | Finish | `BD 00` · `A3 00` | Stop and request fresh status. This is not a job receipt. |
 
 **Offline checks.** At one pixel per dot, center Helvetica Bold at size 46 in a white 384 × 64 grayscale bitmap. Threshold below 145 of 255 to black. For a reproducible packing test, use the [two-color PNG](../assets/hello-world.png) directly. A blank row has CRC `00`. A row with only x = 0 black starts with `01` and has CRC `08`. A row with only x = 383 black ends in `80` and has CRC `89`. The complete job is 37 setup bytes + 160 × 56 row bytes + 18 finish bytes = **9,015 bytes**, excluding the 9-byte preflight.
+
+## Print settings
+
+The known job uses 14 ms between writes and 96 blank feed rows. The other pacing choices use 20 or 28 ms. Shorter feeds use 80 or 64 blank rows. These are changes to host timing and paper allowance. [TiMini’s Mini Printer profile](https://github.com/Dejniel/TiMini-Print/blob/361af97b7559fd7c8f77323b66ccd6a9388b6b44/timiniprint/data/printer_profiles.json#L3819-L3862) uses the same energy across its levels. No manufacturer-approved range for motor speed or heat on this revision was found. Keep the known setup bytes and vary darkness in the Mac renderer. The new options need separate physical checks.
 
 ## What can vary
 

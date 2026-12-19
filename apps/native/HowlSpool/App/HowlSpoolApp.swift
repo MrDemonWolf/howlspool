@@ -1,3 +1,11 @@
+//
+//  HowlSpoolApp.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 import SwiftUI
 
 @main
@@ -13,6 +21,6 @@ struct HowlSpoolApp: App {
             WorkspaceView(printer: printer, library: library, assets: assets, twitch: twitch, rules: rules)
                 .frame(minWidth: 760, minHeight: 500)
         }
-        .defaultSize(width: 1040, height: 680)
+        .defaultSize(width: 1130, height: 730)
     }
 }

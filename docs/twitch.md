@@ -6,15 +6,19 @@ The official event and authorization references below were checked **19 December
 
 ## Pick a layout and test it
 
-1. Open **Twitch Prints** and choose an **Event**. Select **Classic**, **Compact** or **Headline** under **Ticket layout**.
-2. Add an optional headline and footer. To carry branding into the ticket, choose the fonts and artwork from a saved starter template. The preview uses sample event data and updates as you edit.
-3. With a printer selected, choose **Review Test Print**. Check the preview and choose **Print One Copy** to send the sample. This works without a Twitch account.
+1. Open **Twitch Prints → Ticket** and choose an **Event**. Select **Classic**, **Compact** or **Headline** under **Ticket layout**.
+2. Add an optional headline and footer. Save a Note or another non-custom template to make **Saved style** available. It reuses typefaces, artwork, darkness and padding. The ticket supplies its own text, size and alignment. The sample updates as you edit.
+3. Choose **Review Test Print** or press **Command-P** to see a sample without a Twitch account or printer. To send it, select a printer and choose **Print One Copy**. If the ticket is too tall, try Compact or reduce padding.
 4. Enable only the events you want to receive. Use a reward ID for a specific reward, a minimum count for Bits, gifts or raids, and viewer-name or message controls where available.
-5. When Twitch is listening, use **Review** or **Reject** for each waiting ticket. **Stop Twitch** clears the waiting list and stops intake. Closing the window or putting the Mac to sleep stops the listener.
+5. When Twitch is listening, open **Approvals** and use **Review** or **Reject** for each waiting ticket. **Stop Twitch** clears the waiting list and stops intake. Closing the window or putting the Mac to sleep stops the listener.
+
+![Offline Twitch Prints editor showing a sample Channel Points ticket with the Classic layout and viewer details turned off](../assets/ui-twitch.png)
 
 ## Connect an account
 
-Use a Twitch application registered as **Public**. Register `http://localhost:42813/callback` as its redirect URI and paste the public **Client ID** into HowlSpool. **Connect Twitch** opens the system browser for consent. Use **Unlink** to remove credentials held by this app. Keep client secrets out of HowlSpool. [Twitch app registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Desktop OAuth flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/)
+Open **Twitch Prints → Connection**. Use a Twitch application registered as **Public**. Register `http://localhost:42813/callback` as its redirect URI and paste the public **Client ID** into HowlSpool. **Connect Twitch** opens the system browser for consent. Keep client secrets out of HowlSpool. [Twitch app registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Desktop OAuth flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/)
+
+**Unlink** removes credentials from this Mac. To withdraw the grant on Twitch, use **Manage Twitch Connections** and disconnect the application in [Twitch settings](https://www.twitch.tv/settings/connections). The local duplicate history is separate. [Release checklist](distribution.md#twitch-and-physical-prints)
 
 ## Event map
 
@@ -57,6 +61,8 @@ Store tokens in Keychain, isolated from tests. [Validate](https://dev.twitch.tv/
 Twitch documents [transport and token requirements](https://dev.twitch.tv/docs/api/reference/eventsub), [WebSocket lifecycle](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/), [webhook verification](https://dev.twitch.tv/docs/eventsub/handling-webhook-events/) and [subscription costs](https://dev.twitch.tv/docs/eventsub/manage-subscriptions/). Reconcile already-active subscriptions on conflict, honor rate-limit reset headers, surface denied scopes and handle revocations by reason. The local option keeps event data on the broadcaster's Mac and avoids new infrastructure.
 
 ## Paper and privacy limits
+
+Review [Twitch's distribution constraints](distribution.md#twitch-and-physical-prints) before a public release. Keep the paper with the broadcaster. Avoid offering physical rewards for Bits or points, and use synthetic events for testing. Do not assume a viewer's message can become a permanent printed record.
 
 These limits apply to live Twitch intake. The manual sample preview remains available when intake is off.
 

@@ -1,3 +1,11 @@
+//
+//  LayoutTemplate.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 import Foundation
 
 struct LayoutFont: Codable, Equatable, Sendable {
@@ -86,6 +94,9 @@ struct LayoutTemplate: Codable, Equatable, Identifiable, Sendable {
     enum Kind: String, Codable, CaseIterable, Identifiable, Sendable {
         case note, receipt, photo, research, news, invoice, custom
 
+        // Keep older saved research cards editable without offering new ones.
+        static let starters = allCases.filter { $0 != .research }
+
         var id: Self { self }
         var title: String {
             switch self {
@@ -114,6 +125,14 @@ struct LayoutTemplate: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
+    enum Darkness: String, Codable, CaseIterable, Identifiable, Sendable {
+        case lighter, normal, darker
+
+        var id: Self { self }
+        var title: String { rawValue.capitalized }
+    }
+
+    static let paddingRange = 0...48
     static let currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "KWD"]
 
     var id = UUID()
@@ -131,6 +150,30 @@ struct LayoutTemplate: Codable, Equatable, Identifiable, Sendable {
     var newsStyle: NewsStyle?
     var artwork: LayoutArtwork?
     var blocks: [LayoutBlock]?
+
+    // Missing options in a saved layout retain the original raster settings.
+    private var sidePadding: Int?
+    private var endPadding: Int?
+    private var tone: Darkness?
+
+    var horizontalPadding: Int {
+        get { Self.clampPadding(sidePadding ?? 16) }
+        set { sidePadding = newValue == 16 ? nil : Self.clampPadding(newValue) }
+    }
+
+    var verticalPadding: Int {
+        get { Self.clampPadding(endPadding ?? 14) }
+        set { endPadding = newValue == 14 ? nil : Self.clampPadding(newValue) }
+    }
+
+    var darkness: Darkness {
+        get { tone ?? .normal }
+        set { tone = newValue == .normal ? nil : newValue }
+    }
+
+    private static func clampPadding(_ value: Int) -> Int {
+        min(paddingRange.upperBound, max(paddingRange.lowerBound, value))
+    }
 
     var printableArtwork: LayoutArtwork? {
         artwork ?? photo.map { LayoutArtwork(name: "Photo", png: $0, size: .full, mode: photoMode) }

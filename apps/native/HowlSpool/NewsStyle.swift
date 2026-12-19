@@ -1,3 +1,11 @@
+//
+//  NewsStyle.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 enum NewsStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     case classic, frontPage, bulletin
 

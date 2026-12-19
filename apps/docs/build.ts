@@ -10,17 +10,18 @@ const pages = [
   ["printer", "Bluetooth test", "See the exact messages that produced one clear print."],
   ["research", "Research", "Compare the hardware, platforms and existing tools."],
   ["architecture", "App design", "Follow a template from the SwiftUI editor to the paper."],
-  ["templates", "Template gallery", "Compare the research card, news brief and mini invoice."],
+  ["templates", "Template gallery", "Compare a news brief and mini invoice, then explore the other starters."],
   ["newspaper", "Newspaper layouts", "Compare Classic, Front Page and Bulletin."],
   ["twitch", "Twitch events", "Map viewer actions to tickets with approval and limits."],
   ["plan", "Implementation plan", "Review milestones, tests and release requirements."],
+  ["distribution", "Mac distribution", "Compare the Mac App Store, direct downloads and Homebrew."],
 ];
 
-const samples = ["hello-world.png", "font-sampler.png", "template-research.png", "template-news.png", "template-invoice.png",
-  "news-front-page.png", "news-bulletin.png"];
+const samples = ["hello-world.png", "font-sampler.png", "template-news.png", "template-invoice.png",
+  "news-front-page.png", "news-bulletin.png", "ui-news.png", "ui-review.png", "ui-twitch.png"];
 const fonts = ["montserrat-latin.woff2", "Montserrat-OFL.txt", "roboto-latin.woff2", "Roboto-OFL.txt"];
 const files = ["styles.css", "icon.png", ...fonts.map(f => `fonts/${f}`)];
-const artwork = ["logo.svg", "logo-mono.svg", "HowlSpool-Default.png", "HowlSpool-Dark.png",
+const artwork = ["NOTICE.txt", "logo.svg", "logo-mono.svg", "HowlSpool-Default.png", "HowlSpool-Dark.png",
   "HowlSpool.icns", "HowlSpool.icon/icon.json", ...["Printer", "Receipt", "Paw"].map(name => `HowlSpool.icon/Assets/${name}.svg`)];
 
 function archive(dir: string, items: string[]) {
@@ -32,8 +33,9 @@ mkdirSync(resolve(out, "assets"), { recursive: true });
 mkdirSync(resolve(out, "fonts"), { recursive: true });
 for (const file of files) copyFileSync(resolve(here, file), resolve(out, file));
 copyFileSync(resolve(root, "docs/font-proof.swift"), resolve(out, "font-proof.swift"));
-files.push("font-proof.swift");
-for (const file of [...samples, "logo.svg"]) {
+copyFileSync(resolve(root, "LICENSE"), resolve(out, "LICENSE.txt"));
+files.push("font-proof.swift", "LICENSE.txt");
+for (const file of [...samples, "logo.svg", "NOTICE.txt"]) {
   const path = `assets/${file}`;
   copyFileSync(resolve(root, path), resolve(out, path));
   files.push(path);
@@ -65,7 +67,7 @@ function render(slug: string, title: string, body: string) {
   <a class="nav-download" href="download.html"${current("download")}>Downloads <span aria-hidden="true">↓</span></a>
 </nav></header>
 <main id="main" tabindex="-1">${body}</main>
-<footer class="wrap"><span>HowlSpool by <a href="https://www.mrdemonwolf.com/">MrDemonWolf, Inc.</a></span><a href="#main">Back to top ↑</a></footer>
+<footer class="wrap"><span>HowlSpool by <a href="https://www.mrdemonwolf.com/">MrDemonWolf, Inc.</a></span><a href="LICENSE.txt">MIT license</a><a href="assets/NOTICE.txt">Brand artwork</a><a href="#main">Back to top ↑</a></footer>
 </body></html>`;
   writeFileSync(resolve(out, slug + ".html"), html);
 }

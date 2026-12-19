@@ -1,3 +1,11 @@
+//
+//  font-proof.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 // Run with Swift on macOS. This draws one sample and has no printer or network access.
 import CoreGraphics
 import CoreText

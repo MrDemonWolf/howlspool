@@ -2,6 +2,8 @@
 
 Open **News brief**, then choose a **Newspaper style**. The same masthead, date, headline, byline and story stay editable as you switch styles. Add a short deck beneath the headline for one more line of context.
 
+![The News brief editor and live preview of The Howl, with the Classic, Front Page and Bulletin choices](../assets/ui-news.png)
+
 ## Classic
 
 Classic centers the masthead and date above a thin rule. It matches the original News brief width and spacing.

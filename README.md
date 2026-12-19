@@ -4,13 +4,17 @@ HowlSpool is a Mac app for designing short prints for the Core
 Innovations CTP500TL. Choose installed Mac fonts and
 review the same monochrome pixels the app will send to the printer.
 
+![News brief editor with three newspaper styles and a live thermal-paper preview](assets/ui-news.png)
+
 ## Features
 
 - **Printer guide** covers setup, troubleshooting and the
   [Bluetooth exchange that worked](docs/printer.md).
 - **Template editor** includes notes, itemized receipts, photos with
-  captions, research cards, news briefs and mini invoices. Reorder
+  captions, news briefs and mini invoices. Reorder
   text, dividers and images in a custom layout.
+- **Print controls** include side and vertical padding, lighter or darker
+  rendering, Bluetooth send pacing and extra paper for tearing.
 - **Assets** gives you three built-in stamps and local imports for
   PNG, JPEG and HEIC images. Reuse them across layouts.
 - **Twitch Prints** has per-event rules, a ticket layout picker, a
@@ -32,16 +36,18 @@ identity installed on this Mac.
 ```
 
 In HowlSpool, open **Printer Setup**, scan, select your CTP500TL and
-review the test strip. See the [setup guide](docs/getting-started.md).
-To explore the guides offline on a Mac with Bun installed,
+choose **Check Connection** without using paper. Then review the test
+strip. See the [setup guide](docs/getting-started.md).
+
+To explore the guides offline on a Mac with Bun installed, follow these steps.
 
 1. Run `bun run build` from the repository root.
 2. Open `apps/docs/dist/index.html` and select a typeface.
 3. Choose **Downloads** for the guide ZIP, artwork or individual samples.
 
-The signed local ZIP can be built with `./script/build_and_run.sh package`.
-It lives at `DerivedData/HowlSpool-Local.zip`. Public distribution still
-requires notarization and release approval.
+Build the local ZIP with `./script/build_and_run.sh package`. It lives at
+`DerivedData/HowlSpool-Local.zip` and is for local testing. See the
+[Mac distribution review](docs/distribution.md) before preparing a public build.
 
 ## Usage
 
@@ -91,18 +97,31 @@ requires notarization and release approval.
 
 - `bun run build` generates `apps/docs/dist/` from `docs/` and `assets/`.
 - `bun run test` rebuilds the guides and runs the offline checks.
+- `bun run check:headers` checks Swift file headers against Git history.
 - `./script/build_and_run.sh test` runs the native tests in an isolated local test app.
 - `./script/build_and_run.sh package` creates a Developer ID signed local ZIP.
 
 ### CI and QA downloads
 
-GitHub Actions checks the guides on Linux and builds and tests the Mac
+[GitHub Actions](https://github.com/MrDemonWolf/howlspool/actions/workflows/ci.yml)
+checks the guides on Linux and builds and tests the Mac
 app on Apple silicon. Main and manual runs attach the offline guide,
 artwork and an ad-hoc Mac QA ZIP to the workflow run. The local
-`package` command uses the MrDemonWolf, Inc. Developer ID. A public
-release requires a separate notarization and publishing step.
+`package` command uses the MrDemonWolf, Inc. Developer ID. CI does
+not submit to Apple, notarize, publish releases or deploy the guide.
+
+With repository access, open a successful main run and look under
+**Artifacts** for **HowlSpool-guides** and **HowlSpool-macOS-QA**.
+The downloads expire after 14 days. For local printer tests on the
+signing Mac, use the signed local ZIP.
 
 ### Code Quality
+
+The shared Xcode file template adds the HowlSpool header for new files.
+Run `bun run check:headers --fix` before committing to normalize the
+creation date to YYYY-MM-DD. Use the project name for tests too. The
+checker covers the app, tests and Swift guide example and skips generated
+`*.generated.swift` files.
 
 Edit the Markdown sources and rebuild. Tests check links, section
 anchors, sample sizes, font licenses and the contents of both ZIPs.
@@ -127,6 +146,18 @@ script/        Build, run, test and package the Mac app
 
 See the [architecture](docs/architecture.md) for responsibilities and
 the [plan](docs/plan.md) for remaining hardware and release checks.
+
+## License
+
+Copyright © 2026 MrDemonWolf, Inc. HowlSpool's original code and
+accompanying documentation use the [MIT License](LICENSE). Keep the
+copyright and permission notice with copies or substantial portions.
+
+The [brand artwork and marks](assets/NOTICE.txt) are excluded. The guide's
+[Montserrat](apps/docs/fonts/Montserrat-OFL.txt) and
+[Roboto](apps/docs/fonts/Roboto-OFL.txt) fonts keep their SIL Open Font
+Licenses. The software license grants no rights to third-party content
+or artwork imported by users.
 
 ## Contact
 

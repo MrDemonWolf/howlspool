@@ -1,3 +1,11 @@
+//
+//  TwitchWorkspace.swift
+//  HowlSpool
+//
+//  Created by Nathanial Henniges on 2026-12-19.
+//  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
+//
+
 import SwiftUI
 
 struct TwitchWorkspace: View {
@@ -12,7 +20,10 @@ struct TwitchWorkspace: View {
     @State private var shownSample: TicketInput?
     @State private var pendingReview: Review?
     @State private var issue: String?
-    @State private var previewTab = false
+    @State private var pane = Pane.ticket
+
+    private enum Pane { case ticket, preview, connection, approvals }
+    private var active: Bool { connection.isBusy || connection.isListening }
 
     private struct TicketInput: Equatable, Sendable {
         let heading: String
@@ -33,37 +44,30 @@ struct TwitchWorkspace: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.width < 700
+            let compact = geometry.size.width < 680
             VStack(spacing: 0) {
-                HStack {
-                    Text("Twitch Prints").font(.title2.weight(.semibold))
-                    Spacer()
-                    Button("Review Test Print…", systemImage: "printer") { reviewSample() }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(!printer.canPrint || samplePreview == nil || shownSample != sampleInput)
-                        .help(printer.canPrint ? "Review one copy using sample event data" : "Choose a printer in Printer Setup")
-                }
-                .padding(16)
-                if compact {
-                    Picker("Twitch pane", selection: $previewTab) {
-                        Text("Settings").tag(false)
-                        Text("Preview").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
-                }
+                header(compact: compact)
                 Divider()
-                if compact {
-                    if previewTab { samplePane } else { settings }
-                } else {
+                switch pane {
+                case .connection:
+                    settings { connectionSettings }
+                case .approvals:
+                    settings { approvals }
+                case .preview where compact:
+                    samplePane
+                case .ticket, .preview:
                     HStack(spacing: 0) {
-                        settings.frame(width: geometry.size.width * 0.56)
-                        Divider()
-                        samplePane
+                        settings { ticketSettings(compact: compact) }
+                            .frame(width: compact ? nil : min(520, geometry.size.width * 0.52))
+                        if !compact {
+                            Divider()
+                            samplePane
+                        }
                     }
                 }
+            }
+            .onChange(of: compact) { _, narrow in
+                if !narrow, pane == .preview { pane = .ticket }
             }
         }
         .task(id: sampleInput) { await updateSample(sampleInput) }
@@ -77,8 +81,8 @@ struct TwitchWorkspace: View {
             let available = review.ticketID.map { id in
                 rules.isArmed && rules.pending.contains { $0.id == id }
             } ?? true
-            PrintReviewView(job: review.job, printer: printer, canSend: available) {
-                printReview(review)
+            PrintReviewView(job: review.job, printer: printer, canSend: available) { options in
+                printReview(review, options: options)
             }
         }
         .alert("Twitch Prints", isPresented: Binding(
@@ -90,81 +94,134 @@ struct TwitchWorkspace: View {
         }
     }
 
-    private var settings: some View {
-        Form {
-            connectionSettings
-            Section("Event rule") {
-                Picker("Event", selection: $event) {
-                    ForEach(TwitchEventKind.allCases) { Text($0.title).tag($0) }
+    private func header(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Text("Twitch Prints").font(.title2.weight(.semibold))
+                if connection.isBusy {
+                    ProgressView().controlSize(.small).accessibilityLabel(connection.status)
+                } else {
+                    Label(connection.isListening ? "Listening" : "Offline",
+                          systemImage: connection.isListening ? "dot.radiowaves.left.and.right" : "bolt.slash")
+                        .foregroundStyle(.secondary).font(.callout)
+                        .help(connection.status)
                 }
-                ruleSettings
-                    .disabled(connection.isBusy || connection.isListening)
-                if connection.isBusy || connection.isListening {
-                    Text("Stop listening to edit event rules.").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Section("Waiting for approval") {
-                if let intakeIssue = rules.intakeIssue {
-                    Label(intakeIssue, systemImage: "exclamationmark.circle").font(.callout)
-                }
-                if rules.pending.isEmpty {
-                    Text("New tickets appear here while Twitch is listening.").foregroundStyle(.secondary)
-                }
-                ForEach(rules.pending) { ticket in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(ticket.heading).font(.headline)
-                        Text(ticket.body).font(.callout).lineLimit(3)
-                        HStack {
-                            Button("Review…") { reviewTicket(ticket) }
-                                .disabled(!printer.canPrint)
-                            Button("Reject", role: .destructive) { rules.discard(ticket.id) }
-                        }
+                Spacer()
+                if active {
+                    Button(compact ? "Stop" : "Stop Listening") {
+                        connection.stop()
+                        rules.stop()
                     }
-                    .padding(.vertical, 3)
+                    .accessibilityLabel("Stop Listening")
+                }
+                if pane == .ticket || pane == .preview {
+                    Button("Review Test Print…", systemImage: "printer") { reviewSample() }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut("p", modifiers: .command)
+                        .disabled(!printer.isIdle || samplePreview == nil || shownSample != sampleInput)
+                        .help("Review a sample ticket and choose a printer before sending")
                 }
             }
+            Picker("Twitch pane", selection: $pane) {
+                Text("Ticket").tag(Pane.ticket)
+                if compact { Text("Preview").tag(Pane.preview) }
+                Text("Connection").tag(Pane.connection)
+                Text("Approvals (\(rules.pending.count))").tag(Pane.approvals)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: compact ? .infinity : 370)
         }
-        .formStyle(.grouped)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
     }
 
+    private func settings(@ViewBuilder content: () -> some View) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16, content: content)
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private var approvals: some View {
+        if let intakeIssue = rules.intakeIssue {
+            Label(intakeIssue, systemImage: "exclamationmark.circle").font(.callout)
+        }
+        if rules.pending.isEmpty {
+            ContentUnavailableView("No tickets waiting", systemImage: "tray", description: Text(
+                connection.isListening ? "New tickets will appear here for review." : "Enable an event in Ticket, then connect to Twitch in Connection."
+            ))
+        } else {
+            Text("Review each ticket before printing. Tickets expire after two minutes.")
+                .foregroundStyle(.secondary)
+            ForEach(rules.pending) { ticket in
+                Divider()
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(ticket.heading).font(.headline)
+                        Text(ticket.body).font(.callout).lineLimit(3)
+                    }
+                    Spacer()
+                    Button("Reject", role: .destructive) { rules.discard(ticket.id) }
+                    Button("Review…") { reviewTicket(ticket) }
+                        .disabled(!printer.isIdle)
+                }
+                .accessibilityElement(children: .contain)
+            }
+        }
+    }
+
+    @ViewBuilder
     private var connectionSettings: some View {
         @Bindable var connection = connection
-        return Section("Connection") {
-            TextField("Public client ID", text: $connection.clientID)
-                .disabled(connection.isBusy || connection.isListening)
-            DisclosureGroup("Twitch app setup") {
-                LabeledContent("Redirect URL", value: TwitchConnection.redirectURI)
-                    .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Public client ID").font(.headline)
+            TextField("Public client ID", text: $connection.clientID, prompt: Text("From the Twitch Developer Console"))
+                .disabled(active)
+            Text("Use a public Twitch app. Never paste a client secret here.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        DisclosureGroup("Twitch app setup") {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Register this exact redirect URL.")
+                Text(TwitchConnection.redirectURI).monospaced().textSelection(.enabled)
                 if let url = URL(string: "https://dev.twitch.tv/console/apps") {
                     Link("Twitch Developer Console", destination: url)
                 }
             }
-            Text(connection.status)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("twitchConnectionStatus")
-            HStack {
-                if connection.isBusy || connection.isListening {
-                    Button("Stop Listening") {
-                        connection.stop()
-                        rules.stop()
-                    }
-                } else {
-                    Button("Connect Twitch") {
-                        startListening()
-                    }
-                    .disabled(connection.clientID.trimmingCharacters(in: .whitespaces).isEmpty ||
-                              !rules.rules.values.contains(where: \.enabled))
-                }
-                Button("Unlink", role: .destructive) {
-                    connection.unlink()
-                    rules.stop()
-                }
-                .disabled(connection.isBusy)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
+        }
+        Divider()
+        let enabled = TwitchEventKind.allCases.filter { rules.rule(for: $0).enabled }
+        Text(enabled.isEmpty ? "Enable an event in Ticket to connect." : enabled.map(\.title).formatted(.list(type: .and)))
+            .font(.headline)
+        HStack {
+            if !active {
+                Button("Connect Twitch", action: startListening)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(connection.clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || enabled.isEmpty)
             }
-            Text("Enable an event to connect. Sample previews and test prints work offline.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Button("Unlink", role: .destructive) {
+                connection.unlink()
+                rules.stop()
+            }
+            .disabled(connection.isBusy)
+            .help("Remove saved Twitch credentials from this Mac")
+        }
+        Text(connection.status)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("twitchConnectionStatus")
+        Divider()
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Unlink removes credentials from this Mac. To revoke access, choose Disconnect under Other Connections on Twitch.")
+                .font(.callout).foregroundStyle(.secondary)
+            if let url = URL(string: "https://www.twitch.tv/settings/connections") {
+                Link("Manage Twitch Connections", destination: url)
+            }
         }
     }
 
@@ -179,33 +236,79 @@ struct TwitchWorkspace: View {
         })
     }
 
-    private var ruleSettings: some View {
-        Group {
-            Toggle("Enable this event", isOn: ruleField(\.enabled))
-            if event == .channelPoints {
-                TextField("Reward ID (optional)", text: ruleField(\.rewardID))
+    @ViewBuilder private func ticketSettings(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Event").font(.headline)
+            HStack {
+                Picker("Event", selection: $event) {
+                    ForEach(TwitchEventKind.allCases) { Text($0.title).tag($0) }
+                }
+                .labelsHidden()
+                Toggle("Enabled", isOn: ruleField(\.enabled))
+                    .toggleStyle(.switch).controlSize(.small)
+                    .accessibilityLabel("Enable \(event.title)")
+                    .disabled(active)
             }
-            if event.usesMinimum {
-                TextField(minimumLabel, value: ruleField(\.minimum), format: .number.grouping(.never))
-            }
+            Text(active ? "Stop listening to edit event rules." : "Preview and test offline. Enable this event for live tickets.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        if compact, let sampleIssue, shownSample == sampleInput {
+            Label(sampleIssue, systemImage: "exclamationmark.triangle")
+                .font(.callout)
+        }
+        ruleSettings.id(event).disabled(active)
+    }
+
+    @ViewBuilder private var ruleSettings: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Ticket layout").font(.headline)
             Picker("Ticket layout", selection: Binding(
                 get: { rules.rule(for: event).layout ?? .classic },
                 set: { ruleField(\.layout).wrappedValue = $0 }
             )) {
                 ForEach(StreamTicketLayout.Style.allCases) { Text($0.title).tag($0) }
             }
-            Picker("Fonts and artwork", selection: ruleField(\.styleID)) {
-                Text("Use layout defaults").tag(nil as UUID?)
-                ForEach(library.templates.filter { $0.kind != .custom }) {
-                    Text($0.name).tag(Optional($0.id))
-                }
+            .pickerStyle(.segmented).labelsHidden()
+        }
+        let styles = library.templates.filter { $0.kind != .custom }
+        if styles.isEmpty {
+            Text("Save a template such as a Note to reuse its fonts, artwork, darkness and padding here.")
+                .font(.callout).foregroundStyle(.secondary)
+        } else {
+            Picker("Saved style", selection: Binding(
+                get: { styles.first { $0.id == rules.rule(for: event).styleID }?.id },
+                set: { ruleField(\.styleID).wrappedValue = $0 }
+            )) {
+                Text("Layout defaults").tag(nil as UUID?)
+                ForEach(styles) { Text($0.name).tag(Optional($0.id)) }
             }
-            TextField("Custom headline (optional)", text: ruleField(\.heading))
-            TextField("Footer (optional)", text: ruleField(\.footer))
-            Toggle("Show viewer name", isOn: ruleField(\.includeViewer))
-            if event.includesText {
-                Toggle("Include viewer message in review", isOn: ruleField(\.includeViewerText))
+            .help("Use the template’s fonts, artwork, darkness and padding. Ticket text stays separate.")
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Headline").font(.callout.weight(.medium))
+            TextField("Headline", text: ruleField(\.heading), prompt: Text(event.title))
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Footer").font(.callout.weight(.medium))
+            TextField("Footer", text: ruleField(\.footer), prompt: Text("Optional"))
+        }
+        Divider()
+        if event == .channelPoints {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Reward ID").font(.callout.weight(.medium))
+                TextField("Reward ID", text: ruleField(\.rewardID), prompt: Text("All custom rewards"))
             }
+        }
+        if event.usesMinimum {
+            HStack {
+                Text(minimumLabel)
+                TextField(minimumLabel, value: ruleField(\.minimum), format: .number.grouping(.never))
+                    .frame(width: 90)
+            }
+        }
+        Toggle("Show viewer name", isOn: ruleField(\.includeViewer))
+        if event.includesText {
+            Toggle("Include viewer message in review", isOn: ruleField(\.includeViewerText))
         }
     }
 
@@ -241,7 +344,8 @@ struct TwitchWorkspace: View {
     }
 
     private func ruleField<Value>(_ keyPath: WritableKeyPath<TwitchRule, Value>) -> Binding<Value> {
-        Binding(
+        let event = event
+        return Binding(
             get: { rules.rule(for: event)[keyPath: keyPath] },
             set: { value in
                 var rule = rules.rule(for: event)
@@ -266,7 +370,7 @@ struct TwitchWorkspace: View {
     }
 
     private func reviewSample() {
-        guard printer.canPrint, shownSample == sampleInput, let samplePreview else { return }
+        guard printer.isIdle, shownSample == sampleInput, let samplePreview else { return }
         pendingReview = Review(job: PrintReview(title: "Twitch Test Print", raster: samplePreview), ticketID: nil)
     }
 
@@ -279,13 +383,13 @@ struct TwitchWorkspace: View {
         }
     }
 
-    private func printReview(_ review: Review) {
+    private func printReview(_ review: Review, options: PrintOptions) {
         guard printer.canPrint else { return }
         pendingReview = nil
         if let id = review.ticketID, rules.claim(id) == nil {
             issue = rules.intakeIssue ?? "This ticket expired or is no longer available to print."
             return
         }
-        printer.printRows(review.job.raster.rows)
+        printer.printRows(review.job.raster.rows, options: options)
     }
 }

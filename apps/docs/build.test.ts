@@ -8,7 +8,7 @@ import "./build";
 const out = resolve(import.meta.dir, "dist");
 const read = (file: string) => readFileSync(resolve(out, file), "utf8");
 const unzip = (...args: string[]) => execFileSync("unzip", args, { cwd: out, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
-const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "download"];
+const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "distribution", "download"];
 
 test("all guide links, images and section anchors resolve locally", () => {
   for (const slug of pages) {
@@ -55,7 +55,9 @@ test.skipIf(!canDraw)("Swift draws an installed face and rejects silent substitu
 
 test("the template gallery includes full-width proofs within the content limit", () => {
   const gallery = read("templates.html");
-  for (const kind of ["research", "news", "invoice"]) {
+  expect(gallery).not.toContain("Research card");
+  expect(unzip("-Z1", "HowlSpool-Guide.zip")).not.toContain("template-research.png");
+  for (const kind of ["news", "invoice"]) {
     const path = `assets/template-${kind}.png`;
     expect(gallery).toContain(`src="${path}"`);
     const image = readFileSync(resolve(out, path));
@@ -108,4 +110,13 @@ test("the artwork download includes every editable Icon Composer layer", () => {
   for (const file of ["logo.svg", "logo-mono.svg", "HowlSpool.icns", "HowlSpool-Default.png", "HowlSpool-Dark.png"]) {
     expect(items).toContain(file);
   }
+});
+
+test("downloads distinguish the MIT code license from the brand notice", () => {
+  const license = readFileSync(resolve(import.meta.dir, "../../LICENSE"), "utf8");
+  expect(license).toContain("MIT License\n\nCopyright (c) 2026 MrDemonWolf, Inc.");
+  expect(unzip("-p", "HowlSpool-Guide.zip", "LICENSE.txt")).toBe(license);
+  const notice = unzip("-p", "HowlSpool-Artwork.zip", "NOTICE.txt");
+  expect(notice).toContain("separate from the software's MIT license");
+  expect(unzip("-p", "HowlSpool-Guide.zip", "assets/NOTICE.txt")).toBe(notice);
 });

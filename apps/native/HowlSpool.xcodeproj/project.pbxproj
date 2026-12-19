@@ -15,6 +15,8 @@
 		216D24BE65533FE95B750CC8 /* LayoutRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A4FC9FF7E34442459E89074 /* LayoutRenderer.swift */; };
 		38B608678B7DD9128BAFE56C /* NewspaperOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8595507E713435909DAF897B /* NewspaperOptions.swift */; };
 		3E858708E2F22E2BDB6005C9 /* HowlSpool.icon in Resources */ = {isa = PBXBuildFile; fileRef = 9D02E9706D5A5183582424AF /* HowlSpool.icon */; };
+		3F964D421CB02B3A9A3F8342 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4B28B8F91C9A1B56E40113B0 /* PrivacyInfo.xcprivacy */; };
+		410283C5AA7D6E60BABE45CA /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 412381BED84342069F105719 /* LICENSE */; };
 		42CC65F05CA9433215C733D8 /* AssetLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8148043CA4AABE3A50E9A3 /* AssetLibraryView.swift */; };
 		464E8EA8AC556838C7DAA1A5 /* TwitchWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CBF0F6B5377F6425EEA480 /* TwitchWorkspace.swift */; };
 		623179534C2D830B0579C537 /* LayoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02334A32E950647CDBF1A44C /* LayoutTemplate.swift */; };
@@ -48,6 +50,7 @@
 
 /* Begin PBXFileReference section */
 		02334A32E950647CDBF1A44C /* LayoutTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutTemplate.swift; sourceTree = "<group>"; };
+		412381BED84342069F105719 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../../LICENSE; sourceTree = "<group>"; };
 		066441161D30D22C31E5D414 /* WorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceView.swift; sourceTree = "<group>"; };
 		18942425B1CC581862B91106 /* TemplateEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateEditor.swift; sourceTree = "<group>"; };
 		198CFB50EA858988DAF0D611 /* TwitchRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchRules.swift; sourceTree = "<group>"; };
@@ -57,6 +60,7 @@
 		3D874D10F9DB236EB8B2EF44 /* PrintViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintViews.swift; sourceTree = "<group>"; };
 		44272B7F5889BEFB6EDAB533 /* HowlSpool.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HowlSpool.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A4FC9FF7E34442459E89074 /* LayoutRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutRenderer.swift; sourceTree = "<group>"; };
+		4B28B8F91C9A1B56E40113B0 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4D8148043CA4AABE3A50E9A3 /* AssetLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetLibraryView.swift; sourceTree = "<group>"; };
 		5C31C433BFC845ECC3876386 /* NewsStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsStyle.swift; sourceTree = "<group>"; };
 		6654D2A50DDBE7403BB093F1 /* PrinterProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinterProtocolTests.swift; sourceTree = "<group>"; };
@@ -114,6 +118,7 @@
 				457BE4AE7F64B0283C08297C /* assets */,
 				6BD5DDE488C7FFC97F41F0EC /* HowlSpool */,
 				194960D007CC7A7538FE8832 /* HowlSpoolTests */,
+				412381BED84342069F105719 /* LICENSE */,
 				3387E8AF6345FC1BD062B7C2 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -147,6 +152,7 @@
 				5C31C433BFC845ECC3876386 /* NewsStyle.swift */,
 				3C9BB56FEB42DBAF529E756E /* PrinterController.swift */,
 				D6630076DE859D98D08B9DD9 /* PrinterProtocol.swift */,
+				4B28B8F91C9A1B56E40113B0 /* PrivacyInfo.xcprivacy */,
 				72BC3D62BBC3F5663DBA4C0B /* App */,
 				D07D5C2CA344C6565649F986 /* Assets */,
 				04BE8B4A3F2777BD98D3B753 /* Stores */,
@@ -279,6 +285,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				3E858708E2F22E2BDB6005C9 /* HowlSpool.icon in Resources */,
+				3F964D421CB02B3A9A3F8342 /* PrivacyInfo.xcprivacy in Resources */,
+				410283C5AA7D6E60BABE45CA /* LICENSE in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -453,6 +461,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = HowlSpool;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HowlSpool connects to your selected thermal printer to send print jobs.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 MrDemonWolf, Inc. All rights reserved.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -478,6 +487,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = HowlSpool;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HowlSpool connects to your selected thermal printer to send print jobs.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 MrDemonWolf, Inc. All rights reserved.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

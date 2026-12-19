@@ -1,10 +1,12 @@
 {
   "name": "howlspool",
   "private": true,
+  "license": "MIT",
   "packageManager": "bun@1.4.5",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "build": "bun apps/docs/build.ts",
+    "check:headers": "bun script/swift-headers.ts",
     "test": "bun test apps/docs"
   }
 }
