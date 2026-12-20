@@ -317,6 +317,8 @@ struct PrinterSetupView: View {
                     connectionControls
                     Divider()
                     connectionStatus
+                    Divider()
+                    printerDetails
                 }
                 Text("Blinking green means pairing mode. HowlSpool disconnects after each job. Close CorePrint on other devices before connecting.")
                     .font(.callout)
@@ -428,6 +430,30 @@ struct PrinterSetupView: View {
                 .help(printer.status)
                 .accessibilityIdentifier("connectionStatus")
         }
+    }
+
+    private var printerDetails: some View {
+        HStack(alignment: .top, spacing: 12) {
+            printerDetail("Last scan signal", value: printer.selectedScanSignalDBm.map { "\($0) dBm" } ?? "No reading")
+            printerDetail("Last successful check",
+                          value: printer.lastSuccessfulCheck?.formatted(
+                              .dateTime.month(.abbreviated).day().hour().minute()
+                          ) ?? "No result yet")
+            printerDetail("Print width", value: "\(PrinterProtocol.width) dots")
+        }
+    }
+
+    private func printerDetail(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.callout.weight(.medium)).monospacedDigit()
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .help("\(title): \(value)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
     }
 
     private var footer: some View {

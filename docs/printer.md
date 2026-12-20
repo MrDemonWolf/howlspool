@@ -22,6 +22,12 @@ This is a reconstruction from the same Swift drawing instructions. It matched th
 
 **Reconnect on demand.** Use **Printer Setup → Check Connection** with the saved printer. This opens a short session and asks for status without sending any image, feed, motor or energy frames. Leave periodic pings off. CorePrint and HowlSpool should take turns. An actual power-off may still require the button.
 
+## Printer readouts
+
+**20 December 2026.** The setup sheet uses signal strength from the latest foreground Bluetooth scan. It records the time of the last successful paperless check for the selected printer after a valid zero-flag reply. Both readings are session data. The print width comes from HowlSpool’s 384-dot raster profile. [Apple’s discovery callback](https://developer.apple.com/documentation/corebluetooth/cbcentralmanagerdelegate/centralmanager%28_%3Adiddiscover%3Aadvertisementdata%3Arssi%3A%29)
+
+Battery level and firmware revision are still open. HowlSpool discovers the print service only. Checking whether this unit exposes the standard Battery or Device Information service requires a physical printer session. The reported status flags have no verified mapping for battery percentage, temperature or paper remaining. [Bluetooth Battery Service](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/BAS_v1.1/out/en/index-en.html) · [Bluetooth Device Information Service](https://www.bluetooth.com/specifications/specs/device-information-service/)
+
 ## How to talk to it
 
 The usable interface is a local Bluetooth Low Energy service. GATT exposes named endpoints called characteristics. The meaning of the bytes is printer-specific. There is no web API key involved.

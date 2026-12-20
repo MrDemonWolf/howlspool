@@ -19,6 +19,13 @@ struct PrinterProtocolTests {
     private let ready = Data([0x51, 0x78, 0xA3, 0x01, 3, 0, 0, 0, 0, 0, 0xFF])
     private let fault = Data([0x51, 0x78, 0xA3, 0x01, 3, 0, 4, 0, 0, 0xAB, 0xFF])
 
+    @Test func scanSignalOmitsCoreBluetoothUnavailableReading() {
+        let id = UUID()
+        #expect(PrinterDevice(id: id, name: "Mini Printer", scanRSSI: -64).scanSignalDBm == -64)
+        #expect(PrinterDevice(id: id, name: "Mini Printer", scanRSSI: 127).scanSignalDBm == nil)
+        #expect(PrinterDevice(id: id, name: "Mini Printer").scanSignalDBm == nil)
+    }
+
     @Test func checkedInTestStripProducesTheKnownJob() throws {
         let url = try #require(Bundle(for: FixtureBundle.self).url(forResource: "hello-world", withExtension: "png"))
         let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))

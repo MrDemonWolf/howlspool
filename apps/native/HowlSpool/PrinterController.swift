@@ -13,6 +13,14 @@ import Observation
 struct PrinterDevice: Identifiable, Equatable {
     let id: UUID
     let name: String
+    let scanSignalDBm: Int?
+
+    init(id: UUID, name: String, scanRSSI: Int? = nil) {
+        self.id = id
+        self.name = name
+        // Core Bluetooth reserves 127 for an unavailable scan reading.
+        scanSignalDBm = scanRSSI == 127 ? nil : scanRSSI
+    }
 }
 
 enum PrinterResult: Equatable {
@@ -34,6 +42,7 @@ final class PrinterController: NSObject {
     private(set) var devices: [PrinterDevice] = []
     private(set) var selectedID: UUID?
     private(set) var status = "Scan for your printer to get started."
+    private(set) var lastSuccessfulCheck: Date?
     private(set) var lastResult: PrinterResult?
     private(set) var bluetoothUnavailable = false
 
@@ -45,6 +54,7 @@ final class PrinterController: NSObject {
     var isPrinting: Bool { isActive && !isChecking }
     var awaitingStatus: Bool { stage == .finalReply }
     var canPrint: Bool { selectedID != nil && isIdle && !bluetoothUnavailable }
+    var selectedScanSignalDBm: Int? { devices.first { $0.id == selectedID }?.scanSignalDBm }
     private var idleMessage: String {
         selectedID == nil ? "Scan for your printer to get started." : "Printer saved. Ready to connect when you print."
     }
@@ -162,6 +172,7 @@ final class PrinterController: NSObject {
             preferences.removeObject(forKey: "printer.identifier")
             preferences.removeObject(forKey: "printer.name")
         }
+        if selectedID != id { lastSuccessfulCheck = nil }
         selectedID = id
         if isScanning { stopScan() }
         status = idleMessage
@@ -169,7 +180,7 @@ final class PrinterController: NSObject {
 
     func scan() {
         guard stage == .idle else { return }
-        devices.removeAll { $0.id != selectedID }
+        devices = devices.filter { $0.id == selectedID }.map { PrinterDevice(id: $0.id, name: $0.name) }
         nearby.removeAll()
         stage = .startingScan
         status = "Starting Bluetooth…"
@@ -397,6 +408,7 @@ final class PrinterController: NSObject {
                 return
             }
             if isChecking {
+                lastSuccessfulCheck = .now
                 endSession("Printer replied. No paper used.")
                 return
             }
@@ -459,7 +471,7 @@ extension PrinterController: @preconcurrency CBCentralManagerDelegate {
         }
         let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "Pocket printer"
         nearby[id] = peripheral
-        let device = PrinterDevice(id: id, name: name)
+        let device = PrinterDevice(id: id, name: name, scanRSSI: rssi.intValue)
         if let index = devices.firstIndex(where: { $0.id == id }) {
             devices[index] = device
         } else {
