@@ -19,6 +19,7 @@ struct WorkspaceView: View {
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: Selection? = .starter(.note)
+    @State private var editorPane: TemplateEditor.EditorPane = .edit
     @State private var showPrinters = false
     @State private var testRequested = false
     @State private var review: PrintReview?
@@ -147,6 +148,7 @@ struct WorkspaceView: View {
             )
             TemplateEditor(
                 draft: draft,
+                pane: $editorPane,
                 isSaved: selection == .saved(initial.id),
                 saveIssue: library.loadIssue,
                 canReview: printer.isIdle,

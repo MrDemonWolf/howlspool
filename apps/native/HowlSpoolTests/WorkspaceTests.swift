@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("Mac workspace")
 struct WorkspaceTests {
-    @Test func setupButtonsKeepTheSameSizeAcrossStates() {
+    @Test func actionButtonsKeepTheSameSizeAcrossStates() {
         func size(_ title: String, among alternatives: [String], icon: String) -> NSSize {
             let button = Button {} label: {
                 SetupActionLabel(title: title, alternatives: alternatives, systemImage: icon)
@@ -33,6 +33,9 @@ struct WorkspaceTests {
         }
         let copy = ["Copy Code", "Copied"]
         #expect(size(copy[0], among: copy, icon: "doc.on.doc") == size(copy[1], among: copy, icon: "checkmark"))
+        let save = ["Save Template", "Save Changes"]
+        #expect(size(save[0], among: save, icon: "square.and.arrow.down") ==
+                size(save[1], among: save, icon: "square.and.arrow.down"))
     }
 
     private func window(rules: TwitchRules) -> NSWindow {

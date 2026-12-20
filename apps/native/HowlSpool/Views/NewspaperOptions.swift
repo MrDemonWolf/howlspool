@@ -24,7 +24,8 @@ struct NewspaperOptions: View {
             Text(style.summary)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(2, reservesSpace: true)
+                .help(style.summary)
         }
     }
 }

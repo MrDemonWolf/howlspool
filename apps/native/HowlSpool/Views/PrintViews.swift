@@ -20,53 +20,105 @@ struct PreviewPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(title).font(.headline).lineLimit(1)
-                if isUpdating && raster != nil {
-                    ProgressView().controlSize(.mini).accessibilityLabel("Updating preview")
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
-            if let raster {
-                ScrollView {
-                    VStack(spacing: 16) {
-                        PaperStrip(raster: raster)
-                        ForEach(raster.warnings, id: \.self) { warning in
-                            Label(warning, systemImage: "exclamationmark.triangle")
-                                .font(.callout)
-                        }
-                    }
-                    .frame(maxWidth: CGFloat(raster.width))
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 20)
-                }
-                Divider()
-                HStack {
-                    Label("\(raster.width) × \(raster.height) dots", systemImage: "ruler")
-                    Spacer()
-                    Text("≈ \(PrinterProtocol.millimeters(forDots: raster.height), format: .number.precision(.fractionLength(1))) mm")
-                        .help("Height before the extra paper feed")
-                }
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 10)
-            } else if let issue {
-                ContentUnavailableView {
-                    Label("Preview Unavailable", systemImage: "exclamationmark.circle")
-                } description: {
-                    Text(issue)
-                }
-                .accessibilityIdentifier("previewIssue")
-            } else {
-                ProgressView("Rendering preview…")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+            header
+            Divider()
+            stage
+            Divider()
+            footer
         }
-        .background { PaperCanvas() }
+    }
+
+    private var status: (title: String, symbol: String, tone: SetupStatus.Tone) {
+        if !isUpdating, issue != nil { return ("Error", "exclamationmark.circle", .neutral) }
+        guard let raster else { return ("Loading", "clock", .info) }
+        if isUpdating { return ("Updating", "arrow.triangle.2.circlepath", .info) }
+        if !raster.warnings.isEmpty { return ("Warning", "exclamationmark.triangle", .neutral) }
+        return ("Ready", "checkmark.circle", .success)
+    }
+
+    private var header: some View {
+        let state = status
+        return HStack(spacing: 8) {
+            Text(title).font(.headline).lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            ZStack(alignment: .trailing) {
+                SetupStatus(title: "Updating", systemImage: "clock").hidden().accessibilityHidden(true)
+                SetupStatus(title: state.title, systemImage: state.symbol, tone: state.tone)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(state.title)
+            .accessibilityIdentifier("previewStatus")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("previewHeader")
+    }
+
+    // Constrain the paper to the viewport. The chrome stays put while the renderer catches up.
+    private var stage: some View {
+        Color(nsColor: .underPageBackgroundColor)
+            .overlay {
+                if !isUpdating, let issue {
+                    ContentUnavailableView {
+                        Label("Preview Unavailable", systemImage: "exclamationmark.circle")
+                    } description: {
+                        Text(issue)
+                    }
+                    .accessibilityIdentifier("previewIssue")
+                } else if let raster {
+                    paper(raster)
+                } else {
+                    ProgressView().accessibilityLabel("Rendering preview")
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("previewStage")
+    }
+
+    private func paper(_ raster: LayoutRaster) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                PaperStrip(raster: raster)
+                ForEach(raster.warnings, id: \.self) { warning in
+                    Label(warning, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: CGFloat(raster.width))
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 22)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var footer: some View {
+        let displayed = !isUpdating && issue != nil ? nil : raster
+        return HStack(spacing: 8) {
+            Label(displayed.map { "\($0.width) × \($0.height) dots" } ?? "— × — dots", systemImage: "ruler")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("previewDimensions")
+            Group {
+                if let displayed {
+                    Text("≈ \(PrinterProtocol.millimeters(forDots: displayed.height), format: .number.precision(.fractionLength(1))) mm")
+                } else {
+                    Text("— mm")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .help("Height before the extra paper feed")
+            .accessibilityIdentifier("previewLength")
+        }
+        .font(.callout.monospacedDigit())
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("previewFooter")
     }
 }
 

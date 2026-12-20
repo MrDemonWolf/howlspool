@@ -10,6 +10,7 @@ import SwiftUI
 
 struct TemplateEditor: View {
     @Binding var draft: LayoutTemplate
+    @Binding var pane: EditorPane
     let isSaved: Bool
     let saveIssue: String?
     let canReview: Bool
@@ -24,11 +25,9 @@ struct TemplateEditor: View {
     @State private var issue: String?
     @State private var assetTarget: AssetTarget?
     @State private var confirmingRemoval = false
-    @State private var pane = EditorPane.edit
     @State private var editingBody = false
-    @State private var previewOnly = false
 
-    private enum EditorPane: Hashable {
+    enum EditorPane: Hashable {
         case edit, format, preview
     }
 
@@ -41,13 +40,12 @@ struct TemplateEditor: View {
         GeometryReader { geometry in
             let compact = geometry.size.width < 680
             VStack(spacing: 0) {
-                header(compact: compact)
+                header
                 Divider()
-                if compact {
-                    panePicker(compact: true)
-                    if previewOnly {
-                        preview
-                    } else {
+                if pane == .preview {
+                    preview
+                } else if compact {
+                    VStack(spacing: 0) {
                         editor
                         if let renderIssue, rendered == draft {
                             Label(renderIssue, systemImage: "exclamationmark.triangle")
@@ -56,15 +54,9 @@ struct TemplateEditor: View {
                                 .padding(.bottom, 12)
                         }
                     }
-                } else if previewOnly {
-                    preview
                 } else {
                     HStack(spacing: 0) {
-                        VStack(spacing: 0) {
-                            panePicker(compact: false)
-                            editor
-                        }
-                        .frame(width: min(520, geometry.size.width * 0.52))
+                        editor.frame(width: min(520, geometry.size.width * 0.52))
                         Divider()
                         preview
                     }
@@ -91,40 +83,58 @@ struct TemplateEditor: View {
         }
     }
 
-    private func header(compact: Bool) -> some View {
-        HStack(spacing: 10) {
-            Text(isSaved && !draft.name.isEmpty ? draft.name : draft.kind.title)
-                .font(.title2.weight(.semibold))
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            if !compact {
-                Button(previewOnly ? "Show Editor" : "Preview Only", systemImage: previewOnly ? "slider.horizontal.3" : "eye") {
-                    previewOnly.toggle()
-                }
-                .fixedSize()
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text(isSaved && !draft.name.isEmpty ? draft.name : draft.kind.title)
+                    .font(.title2.bold())
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 12)
+                saveActions
             }
-            Button(isSaved ? "Save Changes" : "Save Template") {
+            Picker("Editor pane", selection: $pane) {
+                Text("Edit").tag(EditorPane.edit)
+                Text("Format").tag(EditorPane.format)
+                Text("Preview").tag(EditorPane.preview)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 224, alignment: .leading)
+            .accessibilityIdentifier("editorMode")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+        .background(.bar)
+    }
+
+    private var saveActions: some View {
+        HStack(spacing: 8) {
+            Button {
                 saveTemplate(asCopy: !isSaved)
+            } label: {
+                SetupActionLabel(title: isSaved ? "Save Changes" : "Save Template",
+                                 alternatives: ["Save Changes", "Save Template"], systemImage: "square.and.arrow.down")
             }
             .keyboardShortcut("s", modifiers: .command)
             .disabled(saveIssue != nil)
-            .fixedSize()
-            if isSaved {
-                Menu {
-                    Button("Save as New Template") { saveTemplate(asCopy: true) }
-                        .keyboardShortcut("s", modifiers: [.command, .shift])
-                    Divider()
-                    Button("Delete Saved Template…", role: .destructive) { confirmingRemoval = true }
-                } label: {
-                    Label("More Template Actions", systemImage: "ellipsis.circle")
-                }
-                .labelStyle(.iconOnly)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("Save a copy or delete this template")
-                .disabled(saveIssue != nil)
+            .accessibilityIdentifier("editorSave")
+
+            Menu {
+                Button("Save as New Template") { saveTemplate(asCopy: true) }
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                Divider()
+                Button("Delete Saved Template…", role: .destructive) { confirmingRemoval = true }
+            } label: {
+                Label("More Template Actions", systemImage: "ellipsis.circle")
             }
+            .labelStyle(.iconOnly)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(isSaved ? "Save a copy or delete this template" : "Save this template to enable more actions")
+            .disabled(!isSaved || saveIssue != nil)
+            .accessibilityIdentifier("editorMore")
+
             Button("Review Print", systemImage: "printer") {
                 guard rendered == draft, let raster else { return }
                 review(raster)
@@ -133,28 +143,9 @@ struct TemplateEditor: View {
             .fixedSize()
             .keyboardShortcut("p", modifiers: .command)
             .disabled(!canReview || rendered != draft || raster == nil)
+            .accessibilityIdentifier("editorReview")
             .help("Check the layout, paper length and printer before sending")
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-    }
-
-    private func panePicker(compact: Bool) -> some View {
-        Picker("Editor pane", selection: Binding(
-            get: { previewOnly ? .preview : pane },
-            set: { choice in
-                previewOnly = choice == .preview
-                if !previewOnly { pane = choice }
-            }
-        )) {
-            Text("Edit").tag(EditorPane.edit)
-            Text("Format").tag(EditorPane.format)
-            if compact { Text("Preview").tag(EditorPane.preview) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
     }
 
     private var preview: some View {
@@ -182,7 +173,7 @@ struct TemplateEditor: View {
             .textFieldStyle(.roundedBorder)
             .frame(maxWidth: 520, alignment: .leading)
             .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.vertical, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .id(pane)
@@ -193,7 +184,6 @@ struct TemplateEditor: View {
         field("Template name", text: $draft.name)
         Divider()
         if draft.kind == .news {
-            NewspaperOptions(style: Binding(get: { draft.newsStyle ?? .classic }, set: { draft.newsStyle = $0 }))
             HStack(spacing: 12) {
                 field("Masthead", text: detail(\.reference))
                 field("Date", text: detail(\.date))
@@ -250,7 +240,12 @@ struct TemplateEditor: View {
     }
 
     @ViewBuilder private var formatting: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        if draft.kind == .news {
+            SetupCard {
+                NewspaperOptions(style: Binding(get: { draft.newsStyle ?? .classic }, set: { draft.newsStyle = $0 }))
+            }
+        }
+        SetupCard {
             Text("Darkness").font(.headline)
             Picker("Darkness", selection: $draft.darkness) {
                 ForEach(LayoutTemplate.Darkness.allCases) { Text($0.title).tag($0) }
@@ -260,8 +255,7 @@ struct TemplateEditor: View {
             Text("Adjusts the black pixels in the preview. Printer heat stays the same.")
                 .font(.callout).foregroundStyle(.secondary)
         }
-        Divider()
-        VStack(alignment: .leading, spacing: 12) {
+        SetupCard {
             Text("Paper padding").font(.headline)
             DotControl(title: "Side padding", value: $draft.horizontalPadding, range: LayoutTemplate.paddingRange)
             DotControl(title: "Top & bottom", value: $draft.verticalPadding, range: LayoutTemplate.paddingRange)
@@ -269,13 +263,13 @@ struct TemplateEditor: View {
             let ends = PrinterProtocol.millimeters(forDots: draft.verticalPadding)
             Text("About \(sides, format: .number.precision(.fractionLength(1))) mm on each side and \(ends, format: .number.precision(.fractionLength(1))) mm at each end.")
                 .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                .lineLimit(2, reservesSpace: true)
         }
-        Divider()
         if draft.kind == .custom {
             Label("Change the font of each text block under Edit.", systemImage: "textformat")
                 .font(.callout).foregroundStyle(.secondary)
         } else {
-            VStack(alignment: .leading, spacing: 12) {
+            SetupCard {
                 Text("Typography").font(.headline)
                 Picker("Text style", selection: $editingBody) {
                     Text(headingLabel).tag(false)
@@ -287,28 +281,41 @@ struct TemplateEditor: View {
                             showAlignment: !editingBody || !draft.kind.usesLineItems)
             }
         }
-    }
-
-    private var artworkSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        if draft.kind != .custom, let artwork = draft.printableArtwork {
+            SetupCard {
                 Text("Image or logo").font(.headline)
-                Spacer()
-                Button(draft.printableArtwork == nil ? "Choose Artwork…" : "Change Artwork…",
-                       systemImage: "photo") { assetTarget = .template }
-            }
-            if let original = draft.printableArtwork {
                 ArtworkOptions(artwork: Binding(
-                    get: { draft.printableArtwork ?? original },
+                    get: { draft.printableArtwork ?? artwork },
                     set: {
                         draft.artwork = $0
                         draft.photo = nil
                     }
                 ), includesPlacement: true)
+            }
+        }
+    }
+
+    private var artworkSection: some View {
+        let artwork = draft.printableArtwork
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Image or logo").font(.headline)
+                Spacer()
+                Button { assetTarget = .template } label: {
+                    SetupActionLabel(title: artwork == nil ? "Choose Artwork…" : "Change Artwork…",
+                                     alternatives: ["Choose Artwork…", "Change Artwork…"], systemImage: "photo")
+                }
+            }
+            HStack {
+                Text(artwork?.name ?? "No artwork selected").foregroundStyle(.secondary).lineLimit(1)
+                Spacer()
                 Button("Remove Artwork", role: .destructive) {
                     draft.artwork = nil
                     draft.photo = nil
                 }
+                .disabled(artwork == nil)
+                .opacity(artwork == nil ? 0 : 1)
+                .accessibilityHidden(artwork == nil)
             }
         }
     }

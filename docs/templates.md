@@ -8,7 +8,7 @@ Pick a starter in HowlSpool, replace the example content and review the strip be
 
 Use a short masthead and a headline that fits in one or two lines. Start the story with what happened and follow with one sentence of context. A single column gives the story room to wrap. Try a heavier serif headline if a fine face loses detail on paper. [Northwestern newswriting guidelines](https://www.northwestern.edu/brand/editorial-guidelines/newswriting-guidelines/)
 
-Choose from Classic, Front Page and Bulletin in the editor. [Compare newspaper layouts](newspaper.md)
+Choose Classic, Front Page or Bulletin under **Format**. [Compare newspaper layouts](newspaper.md)
 
 ## Mini invoice
 

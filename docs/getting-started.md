@@ -56,7 +56,7 @@ The editor shows the design itself. The print review includes the extra blank fe
 1. Choose **Assets → Import Images** and select PNG, JPEG or HEIC files. HowlSpool makes grayscale copies for printing and keeps them in a local library on this Mac.
 2. Open a Note or Photo with caption and choose **Image or logo → Choose Artwork**. Select an imported image or one of the built-in stamps. **Max width** limits the image to 96, 176 or 352 dots. Smaller images keep their original size. Side padding can reduce the available width.
 3. For more control, use **Custom layout** and add text, divider and image blocks. Move them up or down to change the order. Select a saved image for each image block.
-4. Review the strip. The preview fits the available width automatically. Narrow windows have **Edit**, **Format** and **Preview** tabs. In a wide window, **Preview Only** hides the editor temporarily.
+4. Adjust the image width, position and print style in **Format**. Switch to **Preview** to give the strip the full pane. The preview fits automatically, and **Review Print** stays in the same toolbar position.
 
 If a selected image would print completely white, try **Dithered**, increase **Darkness** or choose a darker image. Choose artwork for every image block or remove the empty blocks before review. Saved layouts keep their own copies of applied images, so removing an image from Assets leaves existing layouts intact.
 
