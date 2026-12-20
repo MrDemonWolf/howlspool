@@ -16,7 +16,9 @@ The official event and authorization references below were checked **19 December
 
 ## Connect an account
 
-Enable a rule, then open **Twitch Prints → Connection**. Choose **Connect Twitch**, then **Open Twitch to Approve**. Check the code shown in HowlSpool and approve your broadcaster account in the browser. The app starts listening after approval. If your build shows a **Public client ID** field, enter the ID of your **Public** Twitch app first. [App registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Twitch device-code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#device-code-grant-flow)
+1. Open **Twitch Prints → Connection** and choose **Connect with Twitch**. If **Developer Setup** appears and sign-in is disabled, enter the public Client ID there first.
+2. Choose **Copy Code** and **Open twitch.tv/activate**. Confirm the code and approve your broadcaster account in the browser. You can cancel while HowlSpool waits, or request a new code after the old one expires.
+3. After sign-in, enable the events you want in **Ticket**. Return to **Connection** and choose **Start Listening**. **Stop Listening** clears pending approvals and keeps your sign-in for next time. [App registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Twitch device-code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#device-code-grant-flow)
 
 **Unlink** removes credentials from this Mac. To withdraw the grant on Twitch, use **Manage Twitch Connections** and disconnect the application in [Twitch settings](https://www.twitch.tv/settings/connections). The local duplicate history is separate. [Release checklist](distribution.md#twitch-and-physical-prints)
 
@@ -29,13 +31,13 @@ Enable a rule, then open **Twitch Prints → Connection**. Choose **Connect Twit
    cp -n apps/native/HowlSpool/Config.xcconfig.example apps/native/HowlSpool/Config.xcconfig
    ```
 
-3. Run `./script/build_and_run.sh package`. The ZIP at `DerivedData/HowlSpool-Local.zip` includes the ID. Recipients can go directly to **Connect Twitch** after enabling a rule. They still approve access to their own account in the browser.
+3. Run `./script/build_and_run.sh package`. The ZIP at `DerivedData/HowlSpool-Local.zip` includes the ID. Recipients can go directly to **Connect with Twitch** and approve access to their own account in the browser.
 
 For private GitHub QA builds, set the repository’s Actions variable `HOWLSPOOL_TWITCH_CLIENT_ID` under **Settings → Secrets and variables → Actions → Variables**. Main and manual CI runs verify that the ID reached the packaged app. Pull request builds use the manual field. [GitHub Actions variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables)
 
 ## Event map
 
-Use the broadcaster's user ID as `broadcaster_user_id` except for raids. Request only the read scopes for enabled rules. Versions below are strings in subscription requests. See Twitch's [Channel Points](https://dev.twitch.tv/docs/eventsub/reference/channel-points), [channel events](https://dev.twitch.tv/docs/eventsub/reference/channel) and [current scopes](https://dev.twitch.tv/docs/authentication/scopes/).
+Use the broadcaster's user ID as `broadcaster_user_id` except for raids. Account sign-in requests the three read scopes below so it can happen before choosing rules. Starting the listener subscribes only to enabled rules. Versions below are strings in subscription requests. See Twitch's [Channel Points](https://dev.twitch.tv/docs/eventsub/reference/channel-points), [channel events](https://dev.twitch.tv/docs/eventsub/reference/channel) and [current scopes](https://dev.twitch.tv/docs/authentication/scopes/).
 
 | Rule | EventSub type | Version | Required scope for this design |
 | --- | --- | --- | --- |
@@ -58,7 +60,7 @@ Use the broadcaster's user ID as `broadcaster_user_id` except for raids. Request
 
 ## Authentication and delivery
 
-**Local path.** HowlSpool follows EchoPaw and WolfWave’s public-client device-code flow. It requests the enabled rules’ scopes, verifies the Twitch activation link and polls until approval, expiry or cancellation. Sign-in requires outgoing network access. Register HowlSpool’s own public client and verify consent, refresh and EventSub in a signed build before relying on live tickets.
+**Local path.** HowlSpool follows EchoPaw and WolfWave’s public-client device-code flow. It verifies the Twitch activation link and polls until approval, expiry or cancellation. Sign-in requires outgoing network access. Starting the listener separately rechecks the saved grant against the enabled rules. Register HowlSpool’s own public client and verify consent, refresh and EventSub in a signed build before relying on live tickets.
 
 Store tokens in Keychain, isolated from tests. [Validate](https://dev.twitch.tv/docs/authentication/validate-tokens/) at startup and hourly. Match client, broadcaster and scopes. [Refresh](https://dev.twitch.tv/docs/authentication/refresh-tokens/) serially on expiry or 401, save rotated tokens, retry the API call once and request sign-in if invalid. Stop on revocation, invalidate pending approvals and clear credentials on unlink. Never log tokens, device codes or raw viewer payloads.
 

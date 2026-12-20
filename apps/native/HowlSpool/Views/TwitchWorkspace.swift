@@ -18,6 +18,7 @@ struct TwitchWorkspace: View {
     @State private var samplePreview: LayoutRaster?
     @State private var sampleIssue: String?
     @State private var shownSample: TicketInput?
+    @State private var showDeveloperSetup = false
     @State private var pendingReview: Review?
     @State private var issue: String?
     @State private var pane = Pane.ticket
@@ -51,6 +52,7 @@ struct TwitchWorkspace: View {
                 switch pane {
                 case .connection:
                     settings { connectionSettings }
+                        .onAppear(perform: connection.restoreSavedSignIn)
                 case .approvals:
                     settings { approvals }
                 case .preview where compact:
@@ -101,12 +103,12 @@ struct TwitchWorkspace: View {
                         .help(connection.status)
                 }
                 Spacer()
-                if active {
-                    Button(compact ? "Stop" : "Stop Listening") {
+                if active && pane != .connection {
+                    Button(connection.isSigningIn ? "Cancel Sign-in" : compact ? "Stop" : "Stop Listening") {
                         connection.stop()
                         rules.stop()
                     }
-                    .accessibilityLabel("Stop Listening")
+                    .accessibilityLabel(connection.isSigningIn ? "Cancel Twitch sign-in" : "Stop Listening")
                 }
                 if pane == .ticket || pane == .preview {
                     Button("Review Test Print…", systemImage: "printer") { reviewSample() }
@@ -172,38 +174,65 @@ struct TwitchWorkspace: View {
     private var connectionSettings: some View {
         @Bindable var connection = connection
         if TwitchConnection.bundledClientID == nil {
-            VStack(alignment: .leading, spacing: 6) {
-                TextField("Public client ID", text: $connection.clientID, prompt: Text("From the Twitch Developer Console"))
-                    .disabled(active)
-                Link("Register a public Twitch app", destination: URL(string: "https://dev.twitch.tv/console/apps")!)
+            DisclosureGroup("Developer Setup", isExpanded: $showDeveloperSetup) {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField("Public client ID", text: $connection.clientID, prompt: Text("From the Twitch Developer Console"))
+                        .disabled(active)
+                    Link("Register a public Twitch app", destination: URL(string: "https://dev.twitch.tv/console/apps")!)
+                }
+                .padding(.top, 8)
             }
+            if !connection.canSignIn { Text("This build needs a public Client ID in Developer Setup.").foregroundStyle(.secondary) }
         }
-        if let code = connection.signInCode {
-            Text(code.user_code).font(.title2.monospaced()).textSelection(.enabled)
-                .accessibilityLabel("Twitch sign-in code \(code.user_code)")
-            Link("Open Twitch to Approve", destination: code.verification_uri)
-        }
-        Divider()
-        let enabled = TwitchEventKind.allCases.filter { rules.rule(for: $0).enabled }
-        Text(enabled.isEmpty ? "Enable an event in Ticket to connect." : enabled.map(\.title).formatted(.list(type: .and)))
-            .font(.headline)
-        if let issue = rules.ledgerIssue {
-            Label(issue, systemImage: "exclamationmark.triangle")
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        HStack {
-            if !active {
-                Button("Connect Twitch", action: startListening)
+        Group {
+            if connection.isSigningIn {
+                Text("Authorize HowlSpool with Twitch").font(.headline)
+                if let code = connection.signInCode {
+                    TwitchDeviceCodeView(code: code.user_code, activationURL: code.verification_uri,
+                                         expiresAt: connection.signInCodeExpiresAt)
+                        .id(code.user_code)
+                }
+                HStack {
+                    ProgressView().controlSize(.small).accessibilityHidden(true)
+                    Spacer()
+                    Button("Cancel Sign-in", role: .cancel, action: connection.stop)
+                }
+            } else if connection.hasSavedSignIn {
+                Label("Twitch account saved", systemImage: "checkmark.circle")
+                    .font(.headline)
+            } else {
+                Text("Connect your Twitch account").font(.headline)
+                Text("HowlSpool requests read access for Channel Points, Bits and subscriptions. You choose when to start listening.")
+                    .foregroundStyle(.secondary)
+                Button(connection.signInCodeExpired ? "Get a New Code" : "Connect with Twitch", action: connection.signIn)
                     .buttonStyle(.borderedProminent)
-                    .disabled(rules.ledgerIssue != nil || enabled.isEmpty ||
-                              (TwitchConnection.bundledClientID == nil && connection.clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                    .disabled(!connection.canSignIn || active)
             }
-            Button("Unlink", role: .destructive) {
-                connection.unlink()
-                rules.stop()
+        }
+        if connection.hasSavedSignIn && !connection.isSigningIn {
+            Divider()
+            let enabled = TwitchEventKind.allCases.filter { rules.rule(for: $0).enabled }
+            Text(enabled.isEmpty ? "Enable an event in Ticket to start listening." : enabled.map(\.title).formatted(.list(type: .and)))
+                .font(.callout)
+            if let issue = rules.ledgerIssue {
+                Label(issue, systemImage: "exclamationmark.triangle")
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .disabled(connection.isBusy)
-            .help("Remove saved Twitch credentials from this Mac")
+            HStack {
+                if active {
+                    Button("Stop Listening", action: stopListening)
+                } else {
+                    Button("Start Listening", action: startListening)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(rules.ledgerIssue != nil || enabled.isEmpty)
+                }
+                Button("Unlink", role: .destructive) {
+                    connection.unlink()
+                    rules.stop()
+                }
+                .disabled(connection.isBusy)
+                .help("Remove saved Twitch credentials from this Mac")
+            }
         }
         Text(connection.status)
             .foregroundStyle(.secondary)
@@ -216,6 +245,11 @@ struct TwitchWorkspace: View {
                 Link("Manage Twitch Connections", destination: url)
             }
         }
+    }
+
+    private func stopListening() {
+        connection.stop()
+        rules.stop()
     }
 
     private func startListening() {

@@ -19,9 +19,20 @@ final class TwitchConnection {
     }()
 
     private(set) var signInCode: TwitchAuthorization.DeviceCode?
+    private(set) var signInCodeExpiresAt: Date?
+    private(set) var signInCodeExpired = false
+    private(set) var isSigningIn = false
+    private(set) var hasSavedSignIn = false
 
     var clientID = UserDefaults.standard.string(forKey: "howlspool.twitch.client-id") ?? "" {
-        didSet { UserDefaults.standard.set(clientID, forKey: "howlspool.twitch.client-id") }
+        didSet {
+            UserDefaults.standard.set(clientID, forKey: "howlspool.twitch.client-id")
+            if clientID != oldValue { hasSavedSignIn = false }
+        }
+    }
+    var canSignIn: Bool { TwitchAuthorization.validClientID(effectiveClientID) }
+    private var effectiveClientID: String {
+        Self.bundledClientID ?? clientID.trimmingCharacters(in: .whitespacesAndNewlines)
     }
     private(set) var status = "Twitch is stopped."
     private(set) var isListening = false
@@ -33,33 +44,63 @@ final class TwitchConnection {
     @ObservationIgnored private var sockets: [URLSessionWebSocketTask] = []
     @ObservationIgnored private let session = TwitchHTTP.eventSession()
 
+    func restoreSavedSignIn() {
+        guard task == nil, canSignIn else { return }
+        hasSavedSignIn = (try? TwitchKeychain.read())?.clientID == effectiveClientID
+    }
+
+    func signIn() {
+        connect(scopes: TwitchEventKind.signInScopes, interactive: true) { [weak self] _ in
+            self?.reset(status: "Signed in to Twitch.")
+        }
+    }
+
     func start(scopes: Set<String>, subscriptions: @escaping (String) -> [TwitchSubscription],
                onEvent: @escaping (TwitchNotification) -> Void) {
         guard task == nil else { return }
-        let id = Self.bundledClientID ?? clientID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard TwitchAuthorization.validClientID(id) else {
-            status = TwitchFailure.invalidClient.localizedDescription
+        guard hasSavedSignIn else {
+            status = "Connect with Twitch before starting the listener."
             return
         }
         guard !subscriptions("0").isEmpty else {
             status = TwitchFailure.noRules.localizedDescription
             return
         }
-        let run = UUID()
-        runID = run
+        connect(scopes: scopes, interactive: false) { [weak self] access in
+            guard let self else { return }
+            var access = access
+            let requested = subscriptions(access.credentials.userID)
+            guard !requested.isEmpty else { throw TwitchFailure.noRules }
+            broadcasterID = access.credentials.userID
+            try await listen(access: &access, scopes: scopes, requested: requested, onEvent: onEvent)
+        }
+    }
+
+    private func connect(scopes: Set<String>, interactive: Bool, run: @escaping (Access) async throws -> Void) {
+        guard task == nil else { return }
+        guard canSignIn else {
+            status = TwitchFailure.invalidClient.localizedDescription
+            return
+        }
+        let id = effectiveClientID
+        let sessionID = UUID()
+        runID = sessionID
         status = "Checking Twitch sign-in…"
+        signInCodeExpired = false
+        isSigningIn = interactive
         isBusy = true
         task = Task { [weak self] in
             guard let self else { return }
             do {
-                var access = try await authorize(clientID: id, scopes: scopes)
+                let access = try await authorize(clientID: id, scopes: scopes, interactive: interactive)
                 try Task.checkCancellation()
-                let requested = subscriptions(access.credentials.userID)
-                guard !requested.isEmpty else { throw TwitchFailure.noRules }
-                broadcasterID = access.credentials.userID
-                try await listen(access: &access, scopes: scopes, requested: requested, onEvent: onEvent)
+                hasSavedSignIn = true
+                try await run(access)
             } catch {
-                guard runID == run, !Task.isCancelled else { return }
+                guard runID == sessionID, !Task.isCancelled else { return }
+                if case TwitchFailure.credentials = error { hasSavedSignIn = false }
+                if case TwitchFailure.missingScopes = error { hasSavedSignIn = false }
+                if case TwitchFailure.deviceExpired = error { signInCodeExpired = true }
                 let description = (error as? TwitchFailure)?.localizedDescription
                     ?? "Couldn’t reach Twitch. Check your connection and try again."
                 reset(status: description)
@@ -67,12 +108,13 @@ final class TwitchConnection {
         }
     }
 
-    func stop() { reset(status: "Twitch is stopped.") }
+    func stop() { reset(status: isSigningIn ? "Twitch sign-in canceled." : "Twitch is stopped.") }
 
     func unlink() {
         stop()
         do {
             try TwitchKeychain.delete()
+            hasSavedSignIn = false
             status = "Twitch credentials removed from this Mac."
         } catch {
             status = TwitchFailure.keychain.localizedDescription
@@ -84,6 +126,8 @@ final class TwitchConnection {
         task = nil
         runID = nil
         signInCode = nil
+        signInCodeExpiresAt = nil
+        isSigningIn = false
         for socket in sockets { socket.cancel(with: .goingAway, reason: nil) }
         sockets.removeAll()
         broadcasterID = nil
@@ -97,6 +141,7 @@ final class TwitchConnection {
         guard envelope.metadata.messageType == "revocation" else { return false }
         do {
             if envelope.payload.subscription?.status == "authorization_revoked" {
+                hasSavedSignIn = false
                 try deleteCredentials()
             }
             reset(status: TwitchFailure.authorizationRevoked.localizedDescription)
@@ -116,24 +161,29 @@ final class TwitchConnection {
         }
     }
 
-    private func authorize(clientID: String, scopes: Set<String>) async throws -> Access {
+    private func authorize(clientID: String, scopes: Set<String>, interactive: Bool) async throws -> Access {
         if let stored = try TwitchKeychain.read(), stored.clientID == clientID {
             do {
                 return try await validated(stored, scopes: scopes)
             } catch TwitchFailure.missingScopes {
                 try Task.checkCancellation()
+                guard interactive else { throw TwitchFailure.missingScopes }
             } catch TwitchFailure.credentials {
                 try Task.checkCancellation()
                 try TwitchKeychain.delete()
             }
         }
+        guard interactive else { throw TwitchFailure.credentials }
+        status = "Getting your Twitch code…"
         let code = try await TwitchAuthorization.requestCode(clientID: clientID, scopes: scopes)
         try Task.checkCancellation()
         signInCode = code
-        status = "Open Twitch and approve the sign-in code."
+        signInCodeExpiresAt = .now.addingTimeInterval(Double(code.expires_in))
+        status = "Waiting for you to approve on Twitch…"
         let token = try await TwitchAuthorization.poll(code, clientID: clientID, scopes: scopes)
         try Task.checkCancellation()
         signInCode = nil
+        signInCodeExpiresAt = nil
         let identity = try await TwitchAuthorization.validate(token.accessToken, clientID: clientID)
         guard scopes.isSubset(of: Set(identity.scopes ?? [])) else { throw TwitchFailure.missingScopes }
         try Task.checkCancellation()

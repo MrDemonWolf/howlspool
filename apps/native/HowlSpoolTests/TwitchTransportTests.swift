@@ -6,12 +6,42 @@
 //  Copyright © 2026 MrDemonWolf, Inc. All rights reserved.
 //
 
+import AppKit
 import Foundation
 import Testing
 @testable import HowlSpool
 
 @Suite("Twitch transport")
 struct TwitchTransportTests {
+    @MainActor
+    @Test func expiredClipboardCleanupKeepsNewerCopies() throws {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        try #require(pasteboard.setString("TEST-1234", forType: .string))
+        let previousCount = pasteboard.changeCount
+        pasteboard.clearContents()
+        try #require(pasteboard.setString("TEST-1234", forType: .string))
+        #expect(!TwitchDeviceCodeView.clearIfUnchanged("TEST-1234", changeCount: previousCount, from: pasteboard))
+        #expect(pasteboard.string(forType: .string) == "TEST-1234")
+        #expect(TwitchDeviceCodeView.clearIfUnchanged("TEST-1234", changeCount: pasteboard.changeCount, from: pasteboard))
+        #expect(pasteboard.string(forType: .string) == nil)
+        #expect(TwitchDeviceCodeView.minutesUntilExpiry(61) == 2)
+        #expect(TwitchDeviceCodeView.minutesUntilExpiry(1) == 1)
+        #expect(TwitchDeviceCodeView.minutesUntilExpiry(0) == nil)
+    }
+
+    @MainActor
+    @Test func listenerRequiresAccountAuthorizationBeforeResolvingSubscriptions() {
+        let connection = TwitchConnection()
+        connection.start(scopes: TwitchEventKind.signInScopes, subscriptions: { _ in
+            Issue.record("Listening without a saved Twitch sign-in must stop before resolving subscriptions.")
+            return []
+        }, onEvent: { _ in Issue.record("No event should be delivered.") })
+        #expect(!connection.isBusy && !connection.isListening)
+        #expect(connection.signInCode == nil)
+        #expect(TwitchEventKind.signInScopes == ["channel:read:redemptions", "bits:read", "channel:read:subscriptions"])
+    }
+
     @Test func deviceCodeRequiresTrustedActivationURLAndTiming() throws {
         for (url, interval, expected) in [
             ("https://www.twitch.tv/activate?device-code=ABCD", 5, true),

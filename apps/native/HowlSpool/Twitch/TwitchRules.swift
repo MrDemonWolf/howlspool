@@ -18,6 +18,8 @@ enum TwitchEventKind: String, CaseIterable, Codable, Identifiable, Sendable {
     case giftSubscriptions = "channel.subscription.gift"
     case raid = "channel.raid"
 
+    static var signInScopes: Set<String> { Set(allCases.compactMap(\.scope)) }
+
     var id: Self { self }
     var title: String {
         switch self {
