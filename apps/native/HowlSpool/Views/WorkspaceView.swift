@@ -19,6 +19,7 @@ struct WorkspaceView: View {
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: Selection? = .starter(.note)
+    @State private var starterChoices: [LayoutTemplate.Kind: UUID] = [:]
     @State private var editorPane: TemplateEditor.EditorPane = .edit
     @State private var showPrinters = false
     @State private var testRequested = false
@@ -27,9 +28,11 @@ struct WorkspaceView: View {
 
     var body: some View {
         let nextExpiry = rules.pending.map(\.expiresAt).min()
+        let editedIDs = library.editedIDs
+        let editedKinds = Set(library.starters.lazy.filter { editedIDs.contains($0.id) }.map(\.kind))
         NavigationSplitView(columnVisibility: $columnVisibility) {
             WorkspaceSidebar(selection: $selection, showPrinters: $showPrinters,
-                             library: library, editedIDs: library.editedIDs,
+                             library: library, editedKinds: editedKinds, editedIDs: editedIDs,
                              printer: printer, pendingCount: rules.pending.count)
                 .frame(width: WorkspaceSidebar.width)
                 .navigationSplitViewColumnWidth(WorkspaceSidebar.width)
@@ -158,7 +161,8 @@ struct WorkspaceView: View {
                     try library.remove(initial.id)
                     self.selection = .starter(.note)
                 },
-                review: { review = PrintReview(title: draft.wrappedValue.name, raster: $0) }
+                review: { review = PrintReview(title: draft.wrappedValue.name, raster: $0) },
+                presetPicker: presetPicker(for: selection, initial: initial)
             )
             .id(selection)
         } else {
@@ -189,8 +193,18 @@ struct WorkspaceView: View {
     private func template(for selection: Selection) -> LayoutTemplate? {
         switch selection {
         case .assets, .twitch: return nil
-        case .starter(let kind): return library.starters.first { $0.kind == kind }
+        case .starter(let kind):
+            return library.starters.first { $0.kind == kind && $0.id == starterChoices[kind] }
+                ?? library.starters.first { $0.kind == kind }
         case .saved(let id): return library.templates.first { $0.id == id }
         }
+    }
+
+    private func presetPicker(for selection: Selection, initial: LayoutTemplate) -> TemplateEditor.PresetPicker? {
+        guard case .starter(let kind) = selection else { return nil }
+        return TemplateEditor.PresetPicker(
+            options: library.starters.filter { $0.kind == kind },
+            selection: Binding(get: { starterChoices[kind] ?? initial.id }, set: { starterChoices[kind] = $0 })
+        )
     }
 }

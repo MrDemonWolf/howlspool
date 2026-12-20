@@ -17,7 +17,7 @@ final class TemplateLibrary {
         let templates: [LayoutTemplate]
     }
 
-    let starters = LayoutTemplate.Kind.starters.map(LayoutTemplate.starter)
+    let starters = LayoutTemplate.Kind.starters.flatMap(LayoutTemplate.presets)
     private(set) var templates: [LayoutTemplate] = []
     private(set) var loadIssue: String?
     private var drafts: [UUID: LayoutTemplate] = [:]

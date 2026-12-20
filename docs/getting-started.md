@@ -25,7 +25,7 @@ Open the signed local build from the project workspace. From the repository root
 2. Choose your CTP500TL. Stop CorePrint on other devices. Use **Check Connection** to request printer status without moving the paper.
 3. Choose **Review Test Print**. Check the Hello World preview and select **Print One Copy**.
 4. Check the paper after the app reports the job was sent. If the app reports an interrupted job, look at the output and wait for the printer to stop before approving another copy.
-5. Pick a starter template. Edit the content and typefaces, then use **Save Template** to keep a local copy. **Review Print** uses the latest visible pixels. [Compare the layouts](templates.md)
+5. Pick a print type under **New Print**, then choose a **Layout** in the toolbar. Edit the example and use **Save Template** to keep a local copy. **Review Print** uses the latest visible pixels. [Compare the layouts](templates.md)
 
 You can review a test strip or a layout before selecting a printer. Press **Command-P** in the editor to open review, then choose **Choose Printer** and **Back to Review**. The preview and options stay in place. **Cancel** leaves the draft open.
 
@@ -33,7 +33,7 @@ You can review a test strip or a layout before selecting a printer. Press **Comm
 
 Press **Control–Command–S** or click the sidebar button beside HowlSpool in the title bar to give the editor more room. Use the same control to bring back your templates, **Assets**, **Twitch Prints** and **Printer Setup**. The number beside Twitch Prints counts tickets waiting for review.
 
-An **Edited** badge marks unsaved work. You can switch layouts and come back to a draft during the same session. Use **Save Template** or **Save Changes** before quitting. To make a variation of a saved layout, give it a new name and choose **More Template Actions → Save as New Template**. The new copy opens and the original keeps its last saved content.
+An **Edited** badge marks unsaved work in that print type or saved template. You can switch layouts and come back to each draft during the same session. Use **Save Template** or **Save Changes** before quitting. To make a variation of a saved layout, give it a new name and choose **More Template Actions → Save as New Template**. The new copy opens and the original keeps its last saved content.
 
 ## Adjust the strip
 

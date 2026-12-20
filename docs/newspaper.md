@@ -1,6 +1,6 @@
 # Newspaper layouts
 
-Open **News brief → Format** and choose a **Newspaper style**. Your masthead, date, headline, byline and story stay in **Edit** as you switch styles. Add a short deck beneath the headline for one more line of context.
+Choose **Newspaper** under **New Print**. Use **Layout** to start from **News brief**, **Sunday Front Page** or **Community Bulletin**. Each edition arrives with its own headline, content and style. To change the appearance of a draft you are already writing, choose a **Newspaper style** in **Format**. Your text stays in **Edit** as you switch styles.
 
 ![The News brief editor and live preview of The Howl, with the Classic, Front Page and Bulletin choices](../assets/ui-news.png)
 

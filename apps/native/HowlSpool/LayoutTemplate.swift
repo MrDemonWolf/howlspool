@@ -217,6 +217,121 @@ struct LayoutTemplate: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+extension LayoutTemplate {
+    /// The original starter comes first. Every call creates independently editable copies.
+    static func presets(_ kind: Kind) -> [LayoutTemplate] {
+        switch kind {
+        case .note:
+            [
+                .starter(kind),
+                Self(kind: kind, name: "Packing List", title: "Market day",
+                     body: "[ ] Tablecloth\n[ ] Card reader\n[ ] Paper rolls\n[ ] Price tags\n[ ] Tote bags",
+                     titleFont: LayoutFont(postScriptName: "Helvetica-Bold", size: 34),
+                     bodyFont: LayoutFont(postScriptName: "Courier", size: 26, lineSpacing: 10)),
+                Self(kind: kind, name: "Thank You Note", title: "Thank you!",
+                     body: "Your order made our day.\n\nWith love,\nThe Pine Press team",
+                     titleFont: LayoutFont(postScriptName: "Georgia-Bold", size: 40, alignment: .center),
+                     bodyFont: LayoutFont(postScriptName: "Georgia-Italic", size: 24, alignment: .center))
+            ]
+        case .receipt:
+            [
+                .starter(kind),
+                Self(kind: kind, name: "Market Receipt", title: "Maple Market",
+                     body: "Open Saturdays, 8 AM to 1 PM",
+                     titleFont: LayoutFont(postScriptName: "Georgia-Bold", size: 32, alignment: .center),
+                     bodyFont: LayoutFont(postScriptName: "Courier", size: 20),
+                     items: [LayoutItem(name: "Honeycrisp apples", amount: "4.50"),
+                             LayoutItem(name: "Sourdough loaf", amount: "6.00"),
+                             LayoutItem(name: "Clover honey", amount: "8.75")]),
+                Self(kind: kind, name: "Merch Receipt", title: "NIGHT OWL MERCH",
+                     body: "Thanks for coming to the show!",
+                     titleFont: LayoutFont(postScriptName: "Helvetica-Bold", size: 32),
+                     bodyFont: LayoutFont(size: 23),
+                     items: [LayoutItem(name: "Tour tee / M", amount: "25.00"),
+                             LayoutItem(name: "Poster", amount: "12.00"),
+                             LayoutItem(name: "Sticker pack", amount: "5.00")])
+            ]
+        case .photo:
+            [
+                .starter(kind),
+                Self(kind: kind, name: "Travel Postcard", title: "Lake Superior",
+                     body: "A foggy morning in Duluth.\nAugust 2026",
+                     titleFont: LayoutFont(postScriptName: "Georgia-Bold", size: 34, alignment: .center),
+                     bodyFont: LayoutFont(postScriptName: "Georgia-Italic", size: 21, alignment: .center)),
+                Self(kind: kind, name: "Product Tag", title: "Stoneware Mug",
+                     body: "Midnight glaze / 12 oz\nBatch 07        $28.00",
+                     titleFont: LayoutFont(postScriptName: "Helvetica-Bold", size: 32),
+                     bodyFont: LayoutFont(postScriptName: "Courier", size: 23))
+            ]
+        case .research:
+            []
+        case .news:
+            [
+                .starter(kind),
+                Self(kind: kind, name: "Sunday Front Page", title: "Pier lights return",
+                     body: "After a month of repairs, the pier reopened at dusk. Families lined the rail for the first ferry.",
+                     titleFont: LayoutFont(postScriptName: "Georgia-Bold", size: 34, alignment: .center),
+                     bodyFont: LayoutFont(postScriptName: "Georgia", size: 20),
+                     details: LayoutDetails(reference: "HARBOR POST", secondary: "Mira Lane",
+                                            date: "Sunday, 20 Dec 2026", followUp: "Volunteers relit 42 lamps."),
+                     newsStyle: .frontPage),
+                Self(kind: kind, name: "Community Bulletin", title: "Market moves inside",
+                     body: "Find the winter market in the old fire hall. Use the Oak Street entrance.",
+                     titleFont: LayoutFont(postScriptName: "Helvetica-Bold", size: 30),
+                     bodyFont: LayoutFont(size: 21),
+                     details: LayoutDetails(reference: "TOWN BULLETIN", secondary: "Market team",
+                                            date: "20 Dec 2026  /  Issue 09", followUp: "Saturday, 9 AM to 1 PM"),
+                     newsStyle: .bulletin)
+            ]
+        case .invoice:
+            [
+                .starter(kind),
+                Self(kind: kind, name: "Sales Invoice", title: "Sales Invoice", body: "Due 3 Jan 2027.",
+                     titleFont: LayoutFont(postScriptName: "Georgia-Bold", size: 30, alignment: .center),
+                     bodyFont: LayoutFont(size: 21),
+                     items: [LayoutItem(name: "Art print set", amount: "24.00"),
+                             LayoutItem(name: "Enamel pin", amount: "8.00"),
+                             LayoutItem(name: "Sticker sheet", amount: "4.50")],
+                     details: LayoutDetails(reference: "S-104", secondary: "North Shore Press",
+                                            date: "20 Dec 2026", followUp: "River Books")),
+                Self(kind: kind, name: "Service Invoice", title: "Service Invoice", body: "Due within 30 days.",
+                     titleFont: LayoutFont(postScriptName: "Helvetica-Bold", size: 31),
+                     bodyFont: LayoutFont(postScriptName: "Courier", size: 20),
+                     items: [LayoutItem(name: "Logo sketch", amount: "90.00"),
+                             LayoutItem(name: "Print setup", amount: "35.00"),
+                             LayoutItem(name: "Final proofs", amount: "20.00")],
+                     details: LayoutDetails(reference: "D-078", secondary: "Cedar Studio",
+                                            date: "20 Dec 2026", followUp: "Harbor Coffee"))
+            ]
+        case .custom:
+            [
+                .starter(kind),
+                Self(kind: kind, name: "Pickup Ticket", title: "", blocks: [
+                    LayoutBlock(kind: .text, text: "PICKUP",
+                                font: LayoutFont(postScriptName: "Helvetica-Bold", size: 20, alignment: .center)),
+                    LayoutBlock(kind: .text, text: "A17",
+                                font: LayoutFont(postScriptName: "Helvetica-Bold", size: 62, alignment: .center)),
+                    LayoutBlock(kind: .divider),
+                    LayoutBlock(kind: .text, text: "1  Oat latte\n2  Cinnamon buns",
+                                font: LayoutFont(postScriptName: "Courier", size: 26)),
+                    LayoutBlock(kind: .divider),
+                    LayoutBlock(kind: .text, text: "Sam  /  10:15 AM",
+                                font: LayoutFont(size: 24, alignment: .trailing))
+                ]),
+                Self(kind: kind, name: "Stream Rundown", title: "", blocks: [
+                    LayoutBlock(kind: .text, text: "Tonight’s stream",
+                                font: LayoutFont(postScriptName: "Georgia-Bold", size: 33)),
+                    LayoutBlock(kind: .text, text: "SATURDAY / CENTRAL TIME",
+                                font: LayoutFont(postScriptName: "Helvetica-Bold", size: 18)),
+                    LayoutBlock(kind: .divider),
+                    LayoutBlock(kind: .text, text: "7:00 PM   Welcome\n7:10 PM   Community game\n8:30 PM   Q&A\n8:50 PM   Raid",
+                                font: LayoutFont(postScriptName: "Courier", size: 22, lineSpacing: 8))
+                ])
+            ]
+        }
+    }
+}
+
 struct LayoutFontChoice: Identifiable, Sendable {
     let id: String
     let title: String

@@ -21,16 +21,18 @@ struct WorkspaceSidebar: View {
     @Binding var selection: Selection?
     @Binding var showPrinters: Bool
     let library: TemplateLibrary
+    let editedKinds: Set<LayoutTemplate.Kind>
     let editedIDs: Set<UUID>
     let printer: PrinterController
     let pendingCount: Int
 
     var body: some View {
         List(selection: $selection) {
-            Section(header: heading("Templates")) {
-                ForEach(library.starters) { template in
-                    templateRow(template)
-                        .tag(Selection.starter(template.kind))
+            Section(header: heading("New Print")) {
+                ForEach(LayoutTemplate.Kind.starters) { kind in
+                    templateRow(kind, edited: editedKinds.contains(kind))
+                        .tag(Selection.starter(kind))
+                        .accessibilityIdentifier("workspaceStarter.\(kind.rawValue)")
                 }
             }
             Section(header: heading("Tools")) {
@@ -43,7 +45,7 @@ struct WorkspaceSidebar: View {
             if !library.templates.isEmpty {
                 Section(header: heading("Saved Templates")) {
                     ForEach(library.templates) { template in
-                        templateRow(template)
+                        templateRow(template.kind, name: template.name, edited: editedIDs.contains(template.id))
                             .tag(Selection.saved(template.id))
                     }
                 }
@@ -62,50 +64,62 @@ struct WorkspaceSidebar: View {
             .foregroundStyle(Color(nsColor: .secondaryLabelColor))
     }
 
-    private func templateRow(_ template: LayoutTemplate) -> some View {
-        Label(template.name, systemImage: icon(for: template.kind))
+    private func templateRow(_ kind: LayoutTemplate.Kind, name: String? = nil, edited: Bool) -> some View {
+        let category: (title: String, icon: String) = switch kind {
+        case .note: ("Note", "note.text")
+        case .receipt: ("Receipt", "list.bullet.rectangle")
+        case .photo: ("Photo", "photo")
+        case .research: (kind.title, "magnifyingglass")
+        case .news: ("Newspaper", "newspaper")
+        case .invoice: ("Invoice", "doc.plaintext")
+        case .custom: ("Custom", "square.stack")
+        }
+        let title = name ?? category.title
+        return Label(title, systemImage: category.icon)
             .lineLimit(1)
             .truncationMode(.middle)
-            .badge(editedIDs.contains(template.id) ? Text("Edited") : nil)
-            .help(template.name)
+            .badge(edited ? Text("Edited") : nil)
+            .help(title)
     }
 
     private var printerButton: some View {
-        Button { showPrinters = true } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "printer.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color(red: 15/255, green: 172/255, blue: 237/255))
-                    .frame(width: 34, height: 34)
-                    .background(Color(red: 9/255, green: 21/255, blue: 51/255), in: RoundedRectangle(cornerRadius: 9))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(printer.selectionName ?? "Printer Setup").font(.headline).lineLimit(1)
-                    Text(printer.bluetoothUnavailable ? "Check Bluetooth" :
-                         printer.selectedID == nil ? "Choose a printer" : "Connects on print")
+        let name = printer.selectionName
+        let caption = printerCaption
+        return Button { showPrinters = true } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name ?? "Printer Setup")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .truncationMode(.middle)
+                    Text(caption)
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } icon: {
+                Image(systemName: "printer")
             }
-            .padding(14)
+            .labelStyle(.titleAndIcon)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.borderless)
         .accessibilityLabel("Printer Setup")
-        .accessibilityValue(printer.selectionName ?? "No printer selected")
-        .help("Printer Setup · Check connection or print a test")
+        .accessibilityValue("\(name ?? "No printer selected"), \(caption)")
+        .accessibilityIdentifier("sidebarPrinterSetup")
+        .help("\(name ?? "Printer Setup") · Check connection or print a test")
         .disabled(printer.isPrinting)
     }
 
-    private func icon(for kind: LayoutTemplate.Kind) -> String {
-        switch kind {
-        case .note: "note.text"
-        case .receipt: "list.bullet.rectangle"
-        case .photo: "photo"
-        case .research: "magnifyingglass"
-        case .news: "newspaper"
-        case .invoice: "doc.plaintext"
-        case .custom: "square.stack"
-        }
+    private var printerCaption: String {
+        if printer.bluetoothUnavailable { return "Check Bluetooth" }
+        if printer.isScanning { return "Scanning…" }
+        if printer.isChecking { return "Checking connection…" }
+        if printer.awaitingStatus { return "Waiting for status…" }
+        if printer.isPrinting { return "Sending print…" }
+        if case .checkPaper = printer.lastResult { return "Check paper" }
+        return printer.selectedID == nil ? "Choose a printer" : "Connects on print"
     }
 }

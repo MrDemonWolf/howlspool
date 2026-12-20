@@ -18,6 +18,7 @@ struct TemplateEditor: View {
     let save: (LayoutTemplate, Bool) throws -> Void
     let remove: () throws -> Void
     let review: (LayoutRaster) -> Void
+    var presetPicker: PresetPicker? = nil
 
     @State private var raster: LayoutRaster?
     @State private var rendered: LayoutTemplate?
@@ -29,6 +30,11 @@ struct TemplateEditor: View {
 
     enum EditorPane: Hashable {
         case edit, format, preview
+    }
+
+    struct PresetPicker {
+        let options: [LayoutTemplate]
+        let selection: Binding<UUID>
     }
 
     private enum AssetTarget: Hashable, Identifiable {
@@ -86,22 +92,39 @@ struct TemplateEditor: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Text(isSaved && !draft.name.isEmpty ? draft.name : draft.kind.title)
+                Text(draft.name.isEmpty ? draft.kind.title : draft.name)
                     .font(.title2.bold())
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 12)
                 saveActions
             }
-            Picker("Editor pane", selection: $pane) {
-                Text("Edit").tag(EditorPane.edit)
-                Text("Format").tag(EditorPane.format)
-                Text("Preview").tag(EditorPane.preview)
+            HStack(spacing: 8) {
+                Picker("Editor pane", selection: $pane) {
+                    Text("Edit").tag(EditorPane.edit)
+                    Text("Format").tag(EditorPane.format)
+                    Text("Preview").tag(EditorPane.preview)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 224, alignment: .leading)
+                .accessibilityIdentifier("editorMode")
+                Spacer(minLength: 8)
+                if let presetPicker {
+                    Text("Layout").font(.callout).foregroundStyle(.secondary)
+                    Picker("Starting layout", selection: presetPicker.selection) {
+                        ForEach(presetPicker.options) { option in
+                            Text(option.name).tag(option.id)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 184)
+                    .help("Switch layouts here. Edits to each layout stay in this session.")
+                    .accessibilityIdentifier("editorPresetPicker")
+                }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 224, alignment: .leading)
-            .accessibilityIdentifier("editorMode")
+            .frame(minHeight: 24)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -150,7 +173,7 @@ struct TemplateEditor: View {
 
     private var preview: some View {
         PreviewPane(
-            raster: raster,
+            raster: rendered?.id == draft.id ? raster : nil,
             issue: rendered == draft ? renderIssue : nil,
             isUpdating: rendered != draft
         )
@@ -177,6 +200,7 @@ struct TemplateEditor: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .id(pane)
+        .id(draft.id)
         .accessibilityIdentifier("templateEditor")
     }
 
@@ -409,7 +433,7 @@ struct TemplateEditor: View {
 
     private func updatePreview(for snapshot: LayoutTemplate) async {
         do {
-            if rendered != nil {
+            if rendered?.id == snapshot.id {
                 try await Task.sleep(for: .milliseconds(120))
             }
             let worker = Task.detached(priority: .userInitiated) {

@@ -15,6 +15,38 @@ import UniformTypeIdentifiers
 
 @Suite("Layout and preview")
 struct LayoutTests {
+    @Test(arguments: LayoutTemplate.Kind.starters)
+    func presetsAreDistinctAndPrintableWithoutEdits(kind: LayoutTemplate.Kind) throws {
+        let presets = LayoutTemplate.presets(kind)
+        try #require(presets.count == 3)
+        #expect(presets.allSatisfy { $0.kind == kind })
+        #expect(Set(presets.map(\.name)).count == presets.count)
+        #expect(Set(presets.map(\.id)).count == presets.count)
+        #expect(presets[0].name == kind.title)
+        let rows = try presets.map { preset in
+            let raster = try LayoutRenderer.render(preset)
+            try verifyPreview(raster)
+            #expect(raster.warnings.isEmpty, "\(preset.name) should render with the intended fonts.")
+            return raster.rows
+        }
+        #expect(Set(rows).count == presets.count)
+        #expect(try LayoutRenderer.render(.starter(kind)).rows == rows[0])
+    }
+
+    @Test func presetsCoverEveryNewsStyleAndItemizeBothInvoices() throws {
+        let styles = LayoutTemplate.presets(.news).map { $0.newsStyle ?? .classic }
+        #expect(Set(styles) == Set(NewsStyle.allCases))
+        let invoices = LayoutTemplate.presets(.invoice)
+        let sales = try #require(invoices.first { $0.name == "Sales Invoice" })
+        let service = try #require(invoices.first { $0.name == "Service Invoice" })
+        let salesText = try LayoutRenderer.render(sales).transcript
+        let serviceText = try LayoutRenderer.render(service).transcript
+        #expect(salesText.contains("From: North Shore Press\nTo: River Books"))
+        #expect(salesText.contains("Art print set: 24.00\nEnamel pin: 8.00\nSticker sheet: 4.50\nTotal (USD): 36.50"))
+        #expect(serviceText.contains("From: Cedar Studio\nTo: Harbor Coffee"))
+        #expect(serviceText.contains("Logo sketch: 90.00\nPrint setup: 35.00\nFinal proofs: 20.00\nTotal (USD): 145.00"))
+    }
+
     @Test func onlyExplicitImageBlocksRequireArtwork() throws {
         try verifyPreview(LayoutRenderer.render(.starter(.photo)))
         var template = LayoutTemplate.starter(.custom)
@@ -77,6 +109,7 @@ struct LayoutTests {
 
     @Test func savedResearchRemainsReadableOutsideTheStarterList() throws {
         #expect(!LayoutTemplate.Kind.starters.contains(.research))
+        #expect(LayoutTemplate.presets(.research).isEmpty)
         let original = LayoutTemplate.starter(.research)
         let data = try JSONEncoder().encode(original)
         let saved = try JSONDecoder().decode(LayoutTemplate.self, from: data)
@@ -394,6 +427,24 @@ struct TemplateLibraryTests {
         #expect(reopened.templates.last?.body == "Second version")
         library[draft: other] = other
         #expect(library.editedIDs.isEmpty)
+    }
+
+    @Test func invoicePresetsKeepSeparateDraftsWhenSavedAsCopies() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = TemplateLibrary(file: directory.appending(path: "templates.json"))
+        let invoices = library.starters.filter { $0.kind == .invoice }
+        let sales = try #require(invoices.first { $0.name == "Sales Invoice" })
+        let service = try #require(invoices.first { $0.name == "Service Invoice" })
+        library[draft: sales].body = "Sales draft"
+        library[draft: service].body = "Service draft"
+
+        let savedID = try library.save(library[draft: sales], asCopy: true)
+        #expect(savedID != sales.id)
+        #expect(library.templates.first?.body == "Sales draft")
+        #expect(library[draft: sales] == sales)
+        #expect(library[draft: service].body == "Service draft")
+        #expect(library.editedIDs == [service.id])
     }
 
     @Test func unsupportedArchiveIsPreservedOnSave() throws {
