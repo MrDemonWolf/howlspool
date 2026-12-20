@@ -1,0 +1,2 @@
+// The optional local config supplies public values embedded in the app.
+#include? "Config.xcconfig"

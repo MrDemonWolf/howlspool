@@ -16,9 +16,22 @@ The official event and authorization references below were checked **19 December
 
 ## Connect an account
 
-Enable a rule, then open **Twitch Prints → Connection**. Choose **Connect Twitch**, then **Open Twitch to Approve**. Check the code shown in HowlSpool and approve your broadcaster account in the browser. The app starts listening after approval. A local build without a bundled Client ID needs the ID of a **Public** Twitch app. The build setting `HOWLSPOOL_TWITCH_CLIENT_ID` lets maintainers supply HowlSpool’s public ID. [App registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Twitch device-code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#device-code-grant-flow)
+Enable a rule, then open **Twitch Prints → Connection**. Choose **Connect Twitch**, then **Open Twitch to Approve**. Check the code shown in HowlSpool and approve your broadcaster account in the browser. The app starts listening after approval. If your build shows a **Public client ID** field, enter the ID of your **Public** Twitch app first. [App registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Twitch device-code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#device-code-grant-flow)
 
 **Unlink** removes credentials from this Mac. To withdraw the grant on Twitch, use **Manage Twitch Connections** and disconnect the application in [Twitch settings](https://www.twitch.tv/settings/connections). The local duplicate history is separate. [Release checklist](distribution.md#twitch-and-physical-prints)
+
+### Bundle the public Client ID
+
+1. Use the Client ID for HowlSpool’s own **Public** app in the Twitch Developer Console. The ID is readable in the packaged app. Keep client secrets and account tokens out of build configuration.
+2. From the repo root, copy the example and set `HOWLSPOOL_TWITCH_CLIENT_ID` in the ignored `Config.xcconfig` file. Do this once per checkout.
+
+   ```bash
+   cp -n apps/native/HowlSpool/Config.xcconfig.example apps/native/HowlSpool/Config.xcconfig
+   ```
+
+3. Run `./script/build_and_run.sh package`. The ZIP at `DerivedData/HowlSpool-Local.zip` includes the ID. Recipients can go directly to **Connect Twitch** after enabling a rule. They still approve access to their own account in the browser.
+
+For private GitHub QA builds, set the repository’s Actions variable `HOWLSPOOL_TWITCH_CLIENT_ID` under **Settings → Secrets and variables → Actions → Variables**. Main and manual CI runs verify that the ID reached the packaged app. Pull request builds use the manual field. [GitHub Actions variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables)
 
 ## Event map
 

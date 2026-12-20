@@ -49,6 +49,9 @@ Build the local ZIP with `./script/build_and_run.sh package`. It lives at
 `DerivedData/HowlSpool-Local.zip` and is for local testing. See the
 [Mac distribution review](docs/distribution.md) before preparing a public build.
 
+To give people a **Connect Twitch** button without a Client ID field,
+set up the bundled public Client ID before building the ZIP. [Build setup](docs/twitch.md#bundle-the-public-client-id)
+
 ## Usage
 
 | Goal | Start here |

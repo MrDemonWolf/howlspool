@@ -52,6 +52,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		B3C49E84C60A4455BBFD1BAE /* Build.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Build.xcconfig; sourceTree = "<group>"; };
 		02334A32E950647CDBF1A44C /* LayoutTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutTemplate.swift; sourceTree = "<group>"; };
 		412381BED84342069F105719 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../../LICENSE; sourceTree = "<group>"; };
 		6779C549100D14EC927A81BA /* NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = NOTICE.txt; path = ../../assets/NOTICE.txt; sourceTree = "<group>"; };
@@ -155,6 +156,7 @@
 		6BD5DDE488C7FFC97F41F0EC /* HowlSpool */ = {
 			isa = PBXGroup;
 			children = (
+				B3C49E84C60A4455BBFD1BAE /* Build.xcconfig */,
 				4A4FC9FF7E34442459E89074 /* LayoutRenderer.swift */,
 				02334A32E950647CDBF1A44C /* LayoutTemplate.swift */,
 				5C31C433BFC845ECC3876386 /* NewsStyle.swift */,
@@ -460,6 +462,7 @@
 		};
 		8AA5FC4440E72719A04589FF /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B3C49E84C60A4455BBFD1BAE /* Build.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = HowlSpool;
 				CODE_SIGN_ENTITLEMENTS = HowlSpool/HowlSpool.entitlements;
@@ -486,6 +489,7 @@
 		};
 		C384A966644E90C59349E880 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B3C49E84C60A4455BBFD1BAE /* Build.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = HowlSpool;
 				CODE_SIGN_ENTITLEMENTS = HowlSpool/HowlSpool.entitlements;

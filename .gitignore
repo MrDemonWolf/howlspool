@@ -7,6 +7,7 @@ apps/docs/dist/
 xcuserdata/
 DerivedData/
 *.xcconfig.local
+/apps/native/HowlSpool/Config.xcconfig
 *.p12
 *.p8
 *.mobileprovision

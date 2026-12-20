@@ -1,0 +1,3 @@
+// Copy this to Config.xcconfig and paste HowlSpool's public Twitch Client ID.
+// The ID is embedded in the app. Never put a client secret or tokens here.
+HOWLSPOOL_TWITCH_CLIENT_ID =

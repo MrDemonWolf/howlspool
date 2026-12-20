@@ -54,11 +54,26 @@ jobs:
           xcodebuild -version
           ./script/build_and_run.sh test
       - name: Build ad-hoc macOS app
+        env:
+          TWITCH_CLIENT_ID: ${{ github.event_name != 'pull_request' && vars.HOWLSPOOL_TWITCH_CLIENT_ID || '' }}
         run: |
+          export LC_ALL=C
+          if [[ -n "$TWITCH_CLIENT_ID" ]]; then
+            if [[ ! "$TWITCH_CLIENT_ID" =~ ^[A-Za-z0-9]{1,80}$ ]]; then
+              echo "::error::HOWLSPOOL_TWITCH_CLIENT_ID must contain only ASCII letters and numbers."
+              exit 1
+            fi
+            printf 'HOWLSPOOL_TWITCH_CLIENT_ID = %s\n' "$TWITCH_CLIENT_ID" > apps/native/HowlSpool/Config.xcconfig
+          fi
           xcodebuild -project apps/native/HowlSpool.xcodeproj -scheme HowlSpool \
             -configuration Release -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath DerivedData/CI -quiet CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             PRODUCT_BUNDLE_IDENTIFIER=com.mrdemonwolf.howlspool.ci build
+          bundled_id="$(plutil -extract TwitchClientID raw -o - DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Info.plist)"
+          if [[ "$bundled_id" != "$TWITCH_CLIENT_ID" ]]; then
+            echo "::error::The Twitch Client ID in the app bundle does not match the build configuration."
+            exit 1
+          fi
           codesign --verify --deep --strict DerivedData/CI/Build/Products/Release/HowlSpool.app
           plutil -lint DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Resources/PrivacyInfo.xcprivacy
           cmp LICENSE DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Resources/LICENSE
