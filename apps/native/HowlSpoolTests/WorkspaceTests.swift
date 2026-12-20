@@ -13,6 +13,28 @@ import Testing
 @MainActor
 @Suite("Mac workspace")
 struct WorkspaceTests {
+    @Test func setupButtonsKeepTheSameSizeAcrossStates() {
+        func size(_ title: String, among alternatives: [String], icon: String) -> NSSize {
+            let button = Button {} label: {
+                SetupActionLabel(title: title, alternatives: alternatives, systemImage: icon)
+            }
+            .buttonStyle(.borderedProminent)
+            return NSHostingView(rootView: button).fittingSize
+        }
+
+        let printer = ["Scan for Printers", "Stop Scan"]
+        let twitch = ["Connect with Twitch", "Cancel Sign-in", "Start Listening", "Stop Listening", "Get a New Code"]
+        let scan = size(printer[0], among: printer, icon: "dot.radiowaves.left.and.right")
+        let connect = size(twitch[0], among: twitch, icon: "bolt.horizontal")
+        #expect(scan.width > 0 && connect.width > 0)
+        #expect(scan == size(printer[1], among: printer, icon: "stop.fill"))
+        for title in twitch.dropFirst() {
+            #expect(connect == size(title, among: twitch, icon: "stop.fill"))
+        }
+        let copy = ["Copy Code", "Copied"]
+        #expect(size(copy[0], among: copy, icon: "doc.on.doc") == size(copy[1], among: copy, icon: "checkmark"))
+    }
+
     private func window(rules: TwitchRules) -> NSWindow {
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let workspace = WorkspaceView(

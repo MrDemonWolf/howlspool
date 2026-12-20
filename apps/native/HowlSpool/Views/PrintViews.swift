@@ -252,92 +252,153 @@ struct PrinterSetupView: View {
     let done: () -> Void
     let testPrint: (() -> Void)?
 
+    private static let sample = try? LayoutRenderer.testPrint()
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Image(systemName: "printer").font(.largeTitle).foregroundStyle(.tint)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Printer Setup").font(.title2.bold())
-                    Text("Core Innovations CTP500TL · Bluetooth")
-                        .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                SetupHeader(title: "Printer Setup", subtitle: "Core Innovations CTP500TL · Bluetooth",
+                            systemImage: "printer")
+                SetupCard {
+                    scanControls
+                    deviceList
+                    connectionControls
+                    Divider()
+                    connectionStatus
                 }
-                Spacer()
-            }
-            Text("Blinking green means pairing mode. HowlSpool connects for each job, then disconnects. Close CorePrint on other devices.")
-                .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                if printer.isScanning {
-                    Button("Stop Scan", action: printer.stopScan)
-                    ProgressView().controlSize(.small)
-                } else {
-                    Button("Scan for Printers", systemImage: "dot.radiowaves.left.and.right", action: printer.scan)
-                        .disabled(!printer.isIdle)
-                }
-                Spacer()
-                if printer.selectedID != nil {
-                    Button("Forget Selection") { printer.select(nil) }
-                        .disabled(!printer.isIdle)
-                }
-            }
-            if !printer.devices.isEmpty {
-                List(printer.devices) { device in
-                    Button { printer.select(device.id) } label: {
-                        HStack {
-                            Label(device.name, systemImage: "printer")
-                            Spacer()
-                            if device.id == printer.selectedID {
-                                Label("Selected", systemImage: "checkmark").font(.callout).foregroundStyle(.tint)
-                            }
-                        }
-                        .padding(.vertical, 5)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!printer.isIdle && !printer.isScanning)
-                }
-                .frame(height: min(116, 10 + CGFloat(printer.devices.count) * 38))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            HStack(alignment: .top, spacing: 9) {
-                if printer.isChecking {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: printer.bluetoothUnavailable ? "exclamationmark.triangle" : "info.circle")
-                        .foregroundStyle(.secondary)
-                }
-                Text(printer.status)
+                Text("Blinking green means pairing mode. HowlSpool disconnects after each job. Close CorePrint on other devices before connecting.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("connectionStatus")
             }
-            .font(.callout)
-            if printer.selectedID != nil {
-                HStack {
-                    if printer.isChecking {
-                        Button("Cancel Check", action: printer.cancel)
-                    } else {
-                        Button("Check Connection", action: printer.checkConnection)
-                            .disabled(!printer.canPrint)
-                    }
-                    Text("Uses no paper.").font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            .padding(22)
             Divider()
-            HStack {
-                Spacer()
-                Button(testPrint == nil ? "Back to Review" : "Done", action: done)
-                    .keyboardShortcut(.cancelAction)
-                if let testPrint {
-                    Button("Review Test Print…", action: testPrint)
-                        .buttonStyle(.borderedProminent)
-                        .disabled(!printer.isIdle)
-                }
-            }
+            footer
         }
-        .padding(22)
-        .frame(width: 475)
+        .frame(width: 592)
         .onDisappear {
             printer.stopScan()
             if printer.isChecking { printer.cancel() }
         }
+    }
+
+    private var scanControls: some View {
+        HStack {
+            Text("Printers").font(.headline).accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button {
+                if printer.isScanning { printer.stopScan() } else { printer.scan() }
+            } label: {
+                SetupActionLabel(title: printer.isScanning ? "Stop Scan" : "Scan for Printers",
+                                 alternatives: ["Scan for Printers", "Stop Scan"],
+                                 systemImage: printer.isScanning ? "stop.fill" : "dot.radiowaves.left.and.right")
+            }
+            .disabled(!printer.isIdle && !printer.isScanning)
+            .accessibilityIdentifier("printerScanButton")
+        }
+    }
+
+    private var deviceList: some View {
+        List(printer.devices) { device in
+            let selected = device.id == printer.selectedID
+            Button { printer.select(device.id) } label: {
+                HStack {
+                    Label(device.name, systemImage: "printer")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    if selected {
+                        SetupStatus(title: "Selected", systemImage: "checkmark", tone: .info)
+                    }
+                }
+                .frame(height: 32)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(device.name)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .disabled(!printer.isIdle && !printer.isScanning)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .frame(height: 112)
+        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 9))
+        .overlay {
+            if printer.devices.isEmpty {
+                VStack(spacing: 6) {
+                    Text(printer.isScanning ? "Looking for printers…" : "No printers listed")
+                        .font(.headline)
+                    Text("Turn on your CTP500TL and keep it near your Mac.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("printerDeviceList")
+    }
+
+    private var connectionControls: some View {
+        HStack(spacing: 10) {
+            Button("Forget Selection") { printer.select(nil) }
+                .disabled(printer.selectedID == nil || !printer.isIdle)
+                .accessibilityIdentifier("printerForgetButton")
+            Spacer()
+            Text("Uses no paper.").font(.caption).foregroundStyle(.secondary)
+            Button {
+                if printer.isChecking { printer.cancel() } else { printer.checkConnection() }
+            } label: {
+                SetupActionLabel(title: printer.isChecking ? "Cancel Check" : "Check Connection",
+                                 alternatives: ["Check Connection", "Cancel Check"],
+                                 systemImage: printer.isChecking ? "xmark" : "waveform.path.ecg")
+            }
+            .disabled(!printer.isChecking && !printer.canPrint)
+            .accessibilityIdentifier("printerCheckButton")
+        }
+    }
+
+    private var connectionStatus: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Group {
+                if printer.isChecking || printer.isScanning {
+                    ProgressView().controlSize(.small)
+                } else if printer.bluetoothUnavailable {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                } else {
+                    Image(systemName: "info.circle").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 16, height: 16)
+            .accessibilityHidden(true)
+            Text(printer.status)
+                .font(.callout)
+                .lineLimit(2, reservesSpace: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .help(printer.status)
+                .accessibilityIdentifier("connectionStatus")
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            if testPrint != nil, let sample = Self.sample {
+                PaperStrip(raster: sample)
+                    .frame(width: 144)
+                    .accessibilityLabel("Test strip preview, Hello World")
+            }
+            Spacer()
+            Button(testPrint == nil ? "Back to Review" : "Done", action: done)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("printerDoneButton")
+            if let testPrint {
+                Button("Review Test Print…", action: testPrint)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!printer.isIdle)
+                    .accessibilityIdentifier("printerTestButton")
+            }
+        }
+        .frame(height: 32)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
+        .background(.bar)
     }
 }

@@ -16,23 +16,37 @@ struct TwitchDeviceCodeView: View {
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Enter this code on Twitch to finish signing in.")
-                .foregroundStyle(.secondary)
-            HStack {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Enter this code on Twitch").font(.headline)
+            HStack(spacing: 12) {
                 Text(code)
-                    .font(.title2.monospaced())
+                    .font(.title.monospaced().weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
                     .textSelection(.enabled)
                     .accessibilityLabel("Twitch sign-in code \(code)")
-                Spacer()
-                Button(copied ? "Copied" : "Copy Code", systemImage: copied ? "checkmark" : "document.on.document") {
+                Button {
                     copied = copyCode()
+                } label: {
+                    SetupActionLabel(title: copied ? "Copied" : "Copy Code", alternatives: ["Copy Code", "Copied"],
+                                     systemImage: copied ? "checkmark" : "doc.on.doc")
+                }
+                .help("Copy the code for 30 seconds")
+                .task(id: copied) {
+                    guard copied else { return }
+                    do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                    copied = false
                 }
             }
             .padding(12)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-            Link("Open twitch.tv/activate", destination: activationURL)
-                .buttonStyle(.borderedProminent)
+            Link(destination: activationURL) {
+                Label("Open twitch.tv/activate", systemImage: "arrow.up.right.square")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .frame(maxWidth: .infinity)
             if let expiresAt {
                 TimelineView(.periodic(from: .now, by: 5)) { context in
                     if let minutes = Self.minutesUntilExpiry(expiresAt.timeIntervalSince(context.date)) {
@@ -43,6 +57,7 @@ struct TwitchDeviceCodeView: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
             }
         }
     }

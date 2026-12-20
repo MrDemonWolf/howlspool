@@ -21,6 +21,7 @@
 		42CC65F05CA9433215C733D8 /* AssetLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8148043CA4AABE3A50E9A3 /* AssetLibraryView.swift */; };
 		464E8EA8AC556838C7DAA1A5 /* TwitchWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CBF0F6B5377F6425EEA480 /* TwitchWorkspace.swift */; };
 		DE0C2D1DB89247519D1F4F50 /* TwitchDeviceCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E17B9C56917642B29A8E14D1 /* TwitchDeviceCodeView.swift */; };
+		143AC12BB08F4425AC6A0139 /* SetupComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8683A63354149F2B11EBD11 /* SetupComponents.swift */; };
 		623179534C2D830B0579C537 /* LayoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02334A32E950647CDBF1A44C /* LayoutTemplate.swift */; };
 		68EAEDD934F7395033BCF24B /* HowlSpoolApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A489F6F38F739E316105049 /* HowlSpoolApp.swift */; };
 		8E7E93242E676D39CF0D2783 /* TemplateLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2099B88E7489CFAEBE6C7E13 /* TemplateLibrary.swift */; };
@@ -89,6 +90,7 @@
 		E2325EFFA24FBD0A06099116 /* TwitchAuthorization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchAuthorization.swift; sourceTree = "<group>"; };
 		E7CBF0F6B5377F6425EEA480 /* TwitchWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchWorkspace.swift; sourceTree = "<group>"; };
 		E17B9C56917642B29A8E14D1 /* TwitchDeviceCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwitchDeviceCodeView.swift; sourceTree = "<group>"; };
+		D8683A63354149F2B11EBD11 /* SetupComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupComponents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -183,6 +185,7 @@
 				18942425B1CC581862B91106 /* TemplateEditor.swift */,
 				E7CBF0F6B5377F6425EEA480 /* TwitchWorkspace.swift */,
 				E17B9C56917642B29A8E14D1 /* TwitchDeviceCodeView.swift */,
+				D8683A63354149F2B11EBD11 /* SetupComponents.swift */,
 				066441161D30D22C31E5D414 /* WorkspaceView.swift */,
 				2A4768EFAA2FE91895A1046A /* WorkspaceSidebar.swift */,
 			);
@@ -345,6 +348,7 @@
 				CBB42578F68AD4C2419CB4B8 /* TwitchRules.swift in Sources */,
 				464E8EA8AC556838C7DAA1A5 /* TwitchWorkspace.swift in Sources */,
 				DE0C2D1DB89247519D1F4F50 /* TwitchDeviceCodeView.swift in Sources */,
+				143AC12BB08F4425AC6A0139 /* SetupComponents.swift in Sources */,
 				97AA06312F501963A912438A /* WorkspaceView.swift in Sources */,
 				F3212ED02F7C2DFF4208A813 /* WorkspaceSidebar.swift in Sources */,
 			);
