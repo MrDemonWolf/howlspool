@@ -190,8 +190,12 @@ struct PrinterProtocolTests {
             return
         }
         let warning = restored.lastResult
-        restored.printRows([]) // Invalid rows cannot activate Bluetooth, even if the guard regresses.
+        let sample = try LayoutRenderer.testPrint()
+        // Invalid rows cannot activate Bluetooth, even if the paper-check guard regresses.
+        let invalid = LayoutRaster(image: sample.image, rows: [], warnings: [], transcript: "")
+        restored.print(PrintReview(title: "Test Print", raster: invalid), options: PrintOptions())
         #expect(restored.lastResult == warning)
+        #expect(restored.lastPrintReview == nil)
         restored.select(nil)
         let reopened = PrinterController(preferences: preferences)
         #expect(reopened.lastResult == warning)

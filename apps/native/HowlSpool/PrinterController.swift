@@ -44,6 +44,7 @@ final class PrinterController: NSObject {
     private(set) var status = "Scan for your printer to get started."
     private(set) var lastSuccessfulCheck: Date?
     private(set) var lastResult: PrinterResult?
+    private(set) var lastPrintReview: PrintReview?
     private(set) var bluetoothUnavailable = false
 
     var resultMessage: String? { lastResult?.message }
@@ -215,11 +216,12 @@ final class PrinterController: NSObject {
         start(Job(target: selectedID, frames: [], pace: .zero))
     }
 
-    func printRows(_ rows: [Data], options: PrintOptions = PrintOptions()) {
+    func print(_ review: PrintReview, options: PrintOptions) {
         guard canPrint, let selectedID else { return }
         if case .checkPaper = lastResult { return }
         do {
-            let frames = try PrinterProtocol.jobFrames(rows: rows, options: options)
+            let frames = try PrinterProtocol.jobFrames(rows: review.raster.rows, options: options)
+            lastPrintReview = review
             lastResult = nil
             start(Job(target: selectedID, frames: frames, pace: options.pacing.interval))
         } catch {

@@ -58,6 +58,13 @@ struct WorkspaceView: View {
                     .help("Toggle Sidebar")
                     .accessibilityIdentifier("sidebarToggleButton")
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Reprint Last Job…", systemImage: "printer") {
+                        review = printer.lastPrintReview
+                    }
+                    .disabled(printer.lastPrintReview == nil || !printer.isIdle)
+                    .help("Review the last print from this session")
+                }
                 if selection != .twitch && (twitch.isBusy || twitch.isListening) {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Stop Twitch", systemImage: "stop.circle", action: stopTwitch)
@@ -75,7 +82,7 @@ struct WorkspaceView: View {
         .sheet(item: $review) { job in
             PrintReviewView(job: job, printer: printer) { options in
                 review = nil
-                printer.printRows(job.raster.rows, options: options)
+                printer.print(job, options: options)
             }
         }
         .alert("Couldn’t Create Test Print", isPresented: Binding(

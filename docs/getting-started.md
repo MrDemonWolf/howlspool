@@ -27,6 +27,8 @@ Open the signed local build from the project workspace. From the repository root
 4. Check the paper after the app reports the job was sent. If the app reports an interrupted job, look at the output and wait for the printer to stop before approving another copy.
 5. Pick a print type under **New Print**, then choose a **Layout** in the toolbar. Edit the example and use **Save Template** to keep a local copy. **Review Print** uses the latest visible pixels. [Compare the layouts](templates.md)
 
+Use **Reprint Last Job** in the toolbar to review the last submitted layout from this session. You can adjust the feed and transfer speed before printing one copy. Inspect the paper before resending an unconfirmed print.
+
 Printer Setup shows the selected printer’s **Last scan signal** in dBm, the time of its **Last successful check** during this app session, and the 384-dot printable width. Scan again to refresh the signal. A successful check means the printer replied at that time.
 
 You can review a test strip or a layout before selecting a printer. Press **Command-P** in the editor to open review, then choose **Choose Printer** and **Back to Review**. The preview and options stay in place. **Cancel** leaves the draft open.

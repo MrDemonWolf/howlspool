@@ -469,6 +469,6 @@ struct TwitchWorkspace: View {
             issue = rules.intakeIssue ?? "This ticket expired or is no longer available to print."
             return
         }
-        printer.printRows(review.job.raster.rows, options: options)
+        printer.print(review.job, options: options)
     }
 }
