@@ -3,12 +3,45 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempDisposableSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import "./build";
+import { topics } from "./build";
 
 const out = resolve(import.meta.dir, "dist");
 const read = (file: string) => readFileSync(resolve(out, file), "utf8");
 const unzip = (...args: string[]) => execFileSync("unzip", args, { cwd: out, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "distribution", "download"];
+
+test("the landing page shows the correct dot count for each print layout", () => {
+  const home = read("site/index.html");
+  const layouts = [...home.matchAll(/name="sample" value="(\w+)"/g)];
+  expect(layouts).toHaveLength(3);
+  for (const [, layout] of layouts) {
+    const image = home.match(new RegExp(`<img class="${layout}" src="([^"]+)"`))![1];
+    const png = readFileSync(resolve(out, "site", image));
+    const dots = `${png.readUInt32BE(16)} × ${png.readUInt32BE(20)} dots`;
+    expect(home).toContain(`<span class="${layout}">${dots}</span>`);
+  }
+});
+
+test("search covers every guide and resolves each section in both editions", () => {
+  const script = read("site/docs/site.js");
+  expect(script).toContain(JSON.stringify(topics));
+  expect(script).toBe(unzip("-p", "HowlSpool-Guide.zip", "site.js"));
+  const links = new Set(topics.map(topic => topic.href));
+  expect(links.size).toBe(topics.length);
+  for (const slug of pages) {
+    const file = slug + ".html";
+    expect(links.has(file)).toBe(true);
+    for (const [, id] of read(file).matchAll(/<h[23] id="([^"]+)"/g)) {
+      expect(links.has(file + "#" + id), id).toBe(true);
+    }
+  }
+  for (const { href } of topics) {
+    const [file, id] = href.split("#");
+    for (const base of ["", "site/docs/"]) {
+      if (id) expect(read(base + file)).toContain(`id="${id}"`);
+    }
+  }
+});
 
 test("public pages stay under the project path and offer only guide downloads", () => {
   const base = "https://mrdemonwolf.github.io/howlspool/";

@@ -54,6 +54,10 @@ To explore the guides offline on a Mac with Bun installed, follow these steps.
 2. Open `apps/docs/dist/index.html` and select a typeface.
 3. Choose **Downloads** for the guide ZIP, artwork or individual samples.
 
+Press **Command-K** or **Control-K** to search the guides, including in the
+unzipped offline edition. Search runs locally. The site follows your system
+appearance unless you choose light or dark in the navigation bar.
+
 On the signing Mac, build the local ZIP with `./script/build_and_run.sh package`. It lives at
 `DerivedData/HowlSpool-Local.zip` and is for local testing. See the
 [Mac distribution review](docs/distribution.md) before preparing a public build.

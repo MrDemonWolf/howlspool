@@ -7,17 +7,20 @@ const root = resolve(here, "../..");
 const out = resolve(here, "dist");
 const site = resolve(out, "site");
 const guides = resolve(site, "docs");
-const pages = [
-  ["getting-started", "Printer setup", "Load the roll, connect CorePrint and try four fonts."],
-  ["printer", "Bluetooth test", "See the exact messages that produced one clear print."],
-  ["research", "Research", "Compare the hardware, platforms and existing tools."],
+const printGuides = [
+  ["getting-started", "Printer setup", "Load the roll, check Bluetooth, and print a test strip."],
+  ["templates", "Template gallery", "Pick a starting layout for a note, receipt, photo, or invoice."],
+  ["newspaper", "Newspaper layouts", "Compare Classic, Front Page, and Bulletin on the same story."],
+  ["twitch", "Twitch events", "Design a sample ticket and review the approval settings."],
+];
+const projectNotes = [
+  ["printer", "Bluetooth field notes", "See what the printer reports and how a print travels over Bluetooth."],
+  ["research", "Research", "Compare the hardware, platforms, and existing tools."],
   ["architecture", "App design", "Follow a template from the SwiftUI editor to the paper."],
-  ["templates", "Template gallery", "Compare a news brief and mini invoice, then explore the other starters."],
-  ["newspaper", "Newspaper layouts", "Compare Classic, Front Page and Bulletin."],
-  ["twitch", "Twitch events", "Map viewer actions to tickets with approval and limits."],
   ["plan", "Implementation plan", "Review milestones, tests and release requirements."],
   ["distribution", "Mac distribution", "Compare the Mac App Store, direct downloads and Homebrew."],
 ];
+const pages = [...printGuides, ...projectNotes];
 
 const samples = ["hello-world.png", "font-sampler.png", "template-news.png", "template-invoice.png",
   "news-front-page.png", "news-bulletin.png", "ui-news.png", "ui-review.png", "ui-twitch.png"];
@@ -45,45 +48,102 @@ for (const file of [...samples, "logo.svg", "NOTICE.txt"]) {
 writeFileSync(resolve(out, "HowlSpool-Artwork.zip"), archive(resolve(root, "assets"), artwork));
 mkdirSync(resolve(guides, "assets"), { recursive: true });
 mkdirSync(resolve(guides, "fonts"), { recursive: true });
-copyFileSync(resolve(here, "website.html"), resolve(site, "index.html"));
 copyFileSync(resolve(here, "website.css"), resolve(site, "website.css"));
 
 const arrow = '<span aria-hidden="true">→</span>';
 const partial = (name: string) => readFileSync(resolve(here, name + ".html"), "utf8");
+const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>';
+const github = "https://github.com/MrDemonWolf/howlspool";
 
 function render(slug: string, title: string, body: string, destination = out) {
-  const hosted = destination === guides;
-  const description = pages.find(([id]) => id === slug)?.[2] ?? "HowlSpool setup, templates and print samples for the CTP500TL.";
-  const current = (key: string) => slug === key ? ' aria-current="page"' : "";
+  const landing = destination === site;
+  const hosted = destination !== out;
+  const docs = landing ? "docs/" : "";
+  const home = landing ? "./" : hosted ? "../" : "index.html";
+  const description = landing
+    ? "Design notes, photos, and miniature newspapers on your Mac. Preview the actual print dots and send one copy to a Core Innovations CTP500TL over Bluetooth."
+    : pages.find(([id]) => id === slug)?.[2] ?? (slug === "download"
+      ? "Download print samples, offline guides, and HowlSpool artwork."
+      : "HowlSpool setup, templates, and print samples for the CTP500TL.");
+  const current = (key: string) => !landing && slug === key ? ' aria-current="page"' : "";
   const html = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   ${hosted ? `<meta name="description" content="${Bun.escapeHTML(description)}">` : '<meta name="robots" content="noindex">'}
-  <title>${title} · HowlSpool</title>
-  <link rel="icon" href="assets/logo.svg">
-  <link rel="stylesheet" href="styles.css">
+  <title>${landing ? title : title + " · HowlSpool"}</title>
+  <link rel="stylesheet" href="${docs}styles.css">
+  ${landing ? `<meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:image" content="https://mrdemonwolf.github.io/howlspool/docs/assets/ui-news.png">
+  <link rel="stylesheet" href="website.css">` : ""}
+  <link rel="icon" href="${docs}assets/logo.svg">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("howlspool-theme") || "system"; } catch {}</script>
+  <script defer src="${docs}site.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><nav class="wrap" aria-label="Main">
-  <a class="brand" href="${hosted ? "../" : "index.html"}"${hosted ? "" : current("index")}><img src="assets/logo.svg" alt="" width="36" height="36">HowlSpool</a>
-  <a class="guide-link" href="index.html#guides"${hosted ? current("index") : ""}>Guides</a>
-  <a href="getting-started.html"${current("getting-started")}>Setup</a>
-  <a href="research.html"${current("research")}>Research</a>
-  <a class="nav-download" href="download.html"${current("download")}>Downloads <span aria-hidden="true">↓</span></a>
+<header><nav class="wrap bar" aria-label="Main">
+  <a class="brand" href="${home}"${landing ? ' aria-current="page"' : ""}><img src="${docs}assets/logo.svg" alt="" width="30" height="30">HowlSpool</a>
+  <button class="toggle" aria-controls="nav-links" aria-expanded="false" aria-label="Menu">${chevron}</button>
+  <div id="nav-links">
+    ${hosted ? `<a href="${landing ? "" : "../"}#features">Features</a><a href="${landing ? "" : "../"}#faq">FAQ</a>`
+             : `<a href="getting-started.html"${current("getting-started")}>Setup</a><a href="templates.html"${current("templates")}>Templates</a>`}
+    <a href="${docs}index.html"${current("index")}>Docs</a>
+  </div>
+  <button class="search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
+    ${searchIcon}<span>Search docs</span><kbd aria-hidden="true">⌘ K</kbd>
+  </button>
+  <fieldset class="theme switcher">
+    <legend class="sr-only">Appearance</legend>
+    <label title="Light"><input type="radio" name="theme" value="light" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></label>
+    <label title="Dark"><input type="radio" name="theme" value="dark" aria-label="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg></label>
+    <label title="Use system appearance"><input type="radio" name="theme" value="system" aria-label="System" checked><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg></label>
+  </fieldset>
+  <a class="button nav-button" href="${docs}download.html"${current("download")}>${hosted ? "Print samples" : "Downloads"}</a>
 </nav></header>
+<dialog aria-label="Search docs">
+  <div class="find">${searchIcon}<input type="search" placeholder="Search HowlSpool docs" aria-label="Search HowlSpool docs" autofocus>
+    <button aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
+  </div>
+  <p role="status"></p>
+  <div class="results"></div>
+</dialog>
 <main id="main" tabindex="-1">${body}</main>
-<footer class="wrap"><span>HowlSpool by <a href="https://www.mrdemonwolf.com/">MrDemonWolf, Inc.</a></span><a href="LICENSE.txt">MIT license</a><a href="assets/NOTICE.txt">Brand artwork</a><a href="#main">Back to top ↑</a></footer>
+<footer><div class="wrap">
+  <span>© 2026 HowlSpool by <a href="https://www.mrdemonwolf.com/">MrDemonWolf, Inc.</a></span>
+  <a href="${github}">GitHub</a><a href="${docs}index.html">Docs</a><a href="${docs}LICENSE.txt">MIT license</a><a href="${docs}assets/NOTICE.txt">Brand artwork</a><a href="#main">Back to top ↑</a>
+</div></footer>
 </body></html>`;
   writeFileSync(resolve(destination, slug + ".html"), html);
 }
 
-const guideLinks = pages.map(([slug, title, description], i) =>
-  `<a href="${slug}.html"><span class="number">0${i + 1}</span><span><strong>${title}</strong>${description}</span>${arrow}</a>`
-).join("");
-const home = partial("home").replace("<!-- guides -->", guideLinks);
+function reader(slug: string, content: string, sections = "") {
+  const link = ([id, title]: string[]) => id === slug
+    ? `<a aria-current="page" href="${id}.html">${title}</a>${sections && `<div class="sections">${sections}</div>`}`
+    : `<a href="${id}.html">${title}</a>`;
+  return `<div class="reader">
+    <nav class="sidebar" aria-label="Guides">
+      <button class="toggle" aria-expanded="false" aria-controls="guide-list">Browse guides ${chevron}</button>
+      <div id="guide-list">
+        ${link(["index", "HowlSpool docs"])}
+        ${printGuides.map(link).join("")}
+        ${link(["download", "Print samples"])}
+        <strong>Project notes</strong>
+        ${projectNotes.map(link).join("")}
+      </div>
+    </nav>
+    <article>${content}</article>
+  </div>`;
+}
+
+render("index", "HowlSpool · Pocket thermal printing for Mac", partial("website"), site);
+const guideLinks = pages.filter(([slug]) => ["templates", "newspaper", "twitch", "printer"].includes(slug))
+  .map(([slug, title, description]) => `<a href="${slug}.html"><strong>${title}</strong>${description}</a>`)
+  .join("");
+const home = reader("index", partial("home").replace("<!-- guides -->", guideLinks));
 render("index", "Printer guide", home);
 render("index", "Printer guide", home, guides);
 
@@ -98,27 +158,42 @@ function responsiveTable(table: string) {
       `<td role="cell"><span class="column" aria-hidden="true">${headings[column++ % headings.length]}</span>`);
 }
 
-for (const [i, [slug, title]] of pages.entries()) {
+// Keep search usable from the unzipped guide without fetch or a local server.
+export const topics = [
+  { href: "index.html", title: "HowlSpool docs", text: "Printer setup and featured guides for the CTP500TL." },
+  { href: "index.html#typefaces", title: "Preview a typeface", text: "Compare four fonts at print width. Preview Helvetica, Montserrat, Georgia, and Menlo." },
+  { href: "download.html", title: "Downloads", text: "Get the Hello World PNG, print samples, artwork, and offline guide ZIP." },
+];
+for (const [i, [slug, title, description]] of pages.entries()) {
   const text = readFileSync(resolve(root, "docs", slug + ".md"), "utf8");
   const content = Bun.markdown.html(text, {
     headings: { ids: true }, noHtmlBlocks: true, noHtmlSpans: true,
   }).replace(/href="([a-z-]+)\.md([#"])/g, 'href="$1.html$2')
     .replaceAll('"../assets/', '"assets/')
-    .replaceAll("<pre>", '<pre tabindex="0">')
-    .replace(/<table>[\s\S]*?<\/table>/g, responsiveTable);
+    .replaceAll("<pre>", '<pre tabindex="0">');
   const sections = [...content.matchAll(/<h2 id="([^"]+)">(.+?)<\/h2>/g)]
     .map(([, id, label]) => `<a href="#${id}">${label}</a>`).join("");
-  const sidebar = pages.map(([id, label]) => id === slug
-    ? `<a aria-current="page" href="${id}.html">${label}</a><div class="sections">${sections}</div>`
-    : `<a href="${id}.html">${label}</a>`).join("");
+  for (const part of content.split(/(?=<h[23] id=")/)) {
+    const heading = part.match(/^<h[23] id="([^"]+)">(.+?)<\/h[23]>/);
+    const plain = part.replace(/<pre[\s\S]*?<\/pre>/g, "").replace(/<\/td><td>/g, " · ").replace(/<[^>]+>/g, "")
+      .replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&#39;", "'")
+      .replace(/\n+/g, "\n").trim();
+    topics.push({
+      href: slug + ".html" + (heading ? "#" + heading[1] : ""),
+      title: heading ? title + " › " + heading[2] : title,
+      text: heading ? plain : description + " " + plain,
+    });
+  }
   const [next, nextTitle] = pages[i + 1] ?? ["download", "Downloads"];
-  const article = `<div class="wrap reader">
-    <nav class="sidebar" aria-label="Guides"><a class="eyebrow" href="index.html#guides">All guides</a>${sidebar}</nav>
-    <article><div class="eyebrow">Guide 0${i+1} / 0${pages.length}</div>${content}
-    <a class="next" href="${next}.html">Next · ${nextTitle} ${arrow}</a></article></div>`;
+  const body = content.replace(/<table>[\s\S]*?<\/table>/g, responsiveTable);
+  const article = reader(slug, `<div class="trail"><a href="index.html">Docs</a> / ${title}</div>${body}
+    <a class="next" href="${next}.html">Next · ${nextTitle} ${arrow}</a>`, sections);
   render(slug, title, article);
   render(slug, title, article, guides);
 }
+const script = readFileSync(resolve(here, "site.js"), "utf8");
+writeFileSync(resolve(out, "site.js"), `const topics = ${JSON.stringify(topics)};\n${script}`);
+files.push("site.js");
 
 function renderDownloads(offline: boolean) {
   const guide = offline ? "You’re reading the offline edition." :

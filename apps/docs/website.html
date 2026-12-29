@@ -1,73 +1,130 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HowlSpool · Pocket thermal printing for Mac</title>
-  <meta name="description" content="Design notes, miniature newspapers and receipts on your Mac. Preview the actual print dots and send one copy to a Core Innovations CTP500TL over Bluetooth.">
-  <meta property="og:title" content="HowlSpool · Pocket thermal printing for Mac">
-  <meta property="og:description" content="Make a miniature front page on your Mac and print it on a pocket thermal printer.">
-  <meta property="og:image" content="https://mrdemonwolf.github.io/howlspool/docs/assets/ui-news.png">
-  <link rel="icon" href="docs/assets/logo.svg">
-  <link rel="stylesheet" href="docs/styles.css">
-  <link rel="stylesheet" href="website.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header><nav class="wrap" aria-label="Main">
-  <a class="brand" href="./" aria-current="page"><img src="docs/assets/logo.svg" alt="" width="36" height="36">HowlSpool</a>
-  <a href="#editor">The editor</a>
-  <a class="guide-link" href="docs/">Guides</a>
-  <a class="nav-download" href="https://github.com/MrDemonWolf/howlspool">GitHub <span aria-hidden="true">↗</span></a>
-</nav></header>
-<main id="main" tabindex="-1">
-  <section class="hero">
-    <div class="wrap intro">
-      <div class="lead">
-        <p class="eyebrow">HowlSpool for Mac</p>
-        <h1>Pocket prints,<br><em>made on Mac.</em></h1>
-        <p>Turn a note, a receipt or the day’s headlines into a tiny thermal print. Preview every dot, then send one copy to your Core Innovations CTP500TL over Bluetooth.</p>
-        <div class="actions">
-          <a class="button" href="docs/#guides">Explore the guides <span aria-hidden="true">→</span></a>
-          <a href="docs/download.html">Get print samples <span aria-hidden="true">↓</span></a>
+<section class="wrap intro">
+  <div class="lead">
+    <h1>Pocket prints<br><span>from your Mac.</span></h1>
+    <p>Design notes, photo strips, and tiny newspapers for the Core Innovations CTP500TL Bluetooth printer.</p>
+    <div class="actions">
+      <a class="button" href="docs/getting-started.html">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h.01"/></svg>
+        Set up your printer
+      </a>
+      <a class="quiet" href="https://github.com/MrDemonWolf/howlspool#getting-started">Build from source <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="requirements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>macOS 14+ · Apple silicon · Source only</p>
+  </div>
+  <figure class="preview">
+    <div class="window">
+      <div class="titlebar"><i aria-hidden="true"></i><img src="docs/assets/logo.svg" width="24" height="24" alt="">HowlSpool</div>
+      <fieldset class="switcher">
+        <legend class="sr-only">Choose a print layout</legend>
+        <label><input type="radio" name="sample" value="news" checked>News brief</label>
+        <label><input type="radio" name="sample" value="invoice">Invoice</label>
+        <label><input type="radio" name="sample" value="bulletin">Bulletin</label>
+      </fieldset>
+      <div class="stage">
+        <div class="strip">
+          <img class="news" src="docs/assets/template-news.png" alt="The Howl news brief with a headline, date, and byline" width="384" height="255">
+          <img class="invoice" src="docs/assets/template-invoice.png" alt="Mini invoice with two items and a total of $50.50" width="384" height="289">
+          <img class="bulletin" src="docs/assets/news-bulletin.png" alt="The Howl in a bulletin layout with a bold, left-aligned masthead" width="384" height="245">
         </div>
-        <small>macOS 14 or later · Available as source code</small>
       </div>
-      <figure class="demo proofs">
-        <div class="machine" aria-hidden="true"></div>
-        <div class="ticket">
-          <img class="news" src="docs/assets/template-news.png" alt="The Howl news brief with a headline and byline" width="384" height="255">
-          <img class="invoice" src="docs/assets/template-invoice.png" alt="Sample invoice with two items and a total" width="384" height="289">
-          <img class="bulletin" src="docs/assets/news-bulletin.png" alt="The Howl with a bold, left-aligned masthead" width="384" height="245">
-        </div>
-        <fieldset>
-          <legend>Choose a paper preview</legend>
-          <label><input type="radio" name="sample" value="news" checked>Newspaper</label>
-          <label><input type="radio" name="sample" value="invoice">Invoice</label>
-          <label><input type="radio" name="sample" value="bulletin">Bulletin</label>
-        </fieldset>
-      </figure>
+      <div class="measure">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h20v10H2zM6 7v5m4-5v3m4-3v5m4-5v3"/></svg>
+        <span>Paper preview</span>
+        <span class="news">384 × 255 dots</span>
+        <span class="invoice">384 × 289 dots</span>
+        <span class="bulletin">384 × 245 dots</span>
+      </div>
     </div>
-  </section>
-  <section class="wrap tour" id="editor">
+    <figcaption>Sample layouts from the Mac app</figcaption>
+  </figure>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <div class="center">
+      <p class="kicker"><span>01</span> Features</p>
+      <h2>What’s on your roll?</h2>
+    </div>
+    <div class="features">
+      <div>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M10 9v12"/></svg>
+        <h3>Start with a template.</h3>
+        <p>Make a packing list, a shop receipt, or a front page for the family news. Save your layout for the next roll.</p>
+        <a href="docs/templates.html">Browse templates <span aria-hidden="true">→</span></a>
+      </div>
+      <div>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 14-4-4L6 21"/></svg>
+        <h3>Add your own artwork.</h3>
+        <p>Put a logo on an invoice or turn a photo into a black-and-white postcard. Use fonts already on your Mac.</p>
+        <a href="docs/getting-started.html#use-your-own-images">Import images <span aria-hidden="true">→</span></a>
+      </div>
+      <div>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+        <h3>Fine-tune the print.</h3>
+        <p>Adjust the margins and darkness. Check the length of the strip, right down to the extra paper for tearing.</p>
+        <a href="docs/getting-started.html#adjust-the-strip">See print controls <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap editor" id="editor">
+  <div>
+    <p class="kicker"><span>02</span> Inside the app</p>
+    <h2>See what fits<br>in 384 dots.</h2>
+    <p>The preview shows the exact pixels your printer will receive. Change the headline or the typeface and see where the lines wrap before you use any paper.</p>
+    <a href="docs/newspaper.html">Compare newspaper layouts <span aria-hidden="true">→</span></a>
+  </div>
+  <figure class="screens">
     <div>
-      <p class="eyebrow">Inside the editor</p>
-      <h2>One roll, 384 dots wide.</h2>
-      <p>Start with a layout, choose a font installed on your Mac and adjust the margins. The preview uses the same black and white pixels the app sends to the printer.</p>
-      <p>Check the strip length and leave room for tearing. Save your layout to use again with new text or artwork.</p>
-      <a href="docs/templates.html">Browse the templates <span aria-hidden="true">→</span></a>
+      <a class="format" href="docs/assets/ui-news.png"><img src="docs/assets/ui-news.png" width="880" height="680" loading="lazy" alt="View the Mac editor at full size, with newspaper styles and a live paper preview"></a>
+      <a class="review" href="docs/assets/ui-review.png"><img src="docs/assets/ui-review.png" width="592" height="405" loading="lazy" alt="View print review at full size, with extra paper for tearing and a length estimate"></a>
     </div>
-    <img src="docs/assets/ui-news.png" width="880" height="680" alt="HowlSpool’s Mac editor showing newspaper styles, paper padding and a live print preview">
-  </section>
-  <section class="wrap start">
-    <img src="docs/icon.png" width="92" height="92" alt="">
-    <div><h2>Try your first strip</h2>
-      <p>Print “Hello World” with CorePrint or build HowlSpool from source.</p></div>
-    <a class="button" href="docs/getting-started.html">Set up the printer <span aria-hidden="true">→</span></a>
-  </section>
-</main>
-<footer class="wrap">
-  <span>HowlSpool by <a href="https://www.mrdemonwolf.com/">MrDemonWolf, Inc.</a></span>
-  <a href="docs/LICENSE.txt">MIT license</a><a href="docs/assets/NOTICE.txt">Brand artwork</a><a href="#main">Back to top ↑</a>
-</footer>
-</body></html>
+    <fieldset class="switcher">
+      <legend class="sr-only">Choose an app screenshot</legend>
+      <label><input type="radio" name="screen" value="format" checked>Editor</label>
+      <label><input type="radio" name="screen" value="review">Print review</label>
+    </fieldset>
+  </figure>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap faq">
+    <div class="center">
+      <p class="kicker"><span>03</span> FAQ</p>
+      <h2>Before you print</h2>
+    </div>
+    <details>
+      <summary>Which printer works with HowlSpool?</summary>
+      <p>HowlSpool is built for the Core Innovations CTP500TL. Check the model on the label. Other pocket printers can use different Bluetooth commands, even if they look identical.</p>
+    </details>
+    <details>
+      <summary>Where can I download the Mac app?</summary>
+      <p>There’s no public installer yet. You can <a href="https://github.com/MrDemonWolf/howlspool#getting-started">build HowlSpool from source</a> with Xcode on an Apple silicon Mac. The <a href="docs/download.html">print samples and guides</a> are ready to download.</p>
+    </details>
+    <details>
+      <summary>Can I try a print without building the app?</summary>
+      <p>Yes. Save the <a href="docs/assets/hello-world.png" download>Hello World sample</a> to your phone and <a href="docs/getting-started.html#check-with-coreprint">print it with CorePrint</a>. Disconnect CorePrint before connecting from your Mac.</p>
+    </details>
+    <details>
+      <summary>Do I need a printer to design a layout?</summary>
+      <p>No. You can edit, save, and preview layouts on your Mac before choosing a printer. When you’re ready, use <strong>Check Connection</strong> in Printer Setup to test Bluetooth without using paper.</p>
+    </details>
+    <details>
+      <summary>Can I make tickets for my Twitch stream?</summary>
+      <p>You can <a href="docs/twitch.html#pick-a-layout-and-test-it">preview a sample ticket</a> without a Twitch account. Live events are still in testing. Each ticket needs your approval before it prints.</p>
+    </details>
+  </div>
+</section>
+
+<section class="wrap center start">
+  <img src="docs/icon.png" width="76" height="76" alt="" loading="lazy">
+  <h2>Print your first <span>Hello World.</span></h2>
+  <div class="actions">
+    <a class="button" href="docs/assets/hello-world.png" download>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download test strip
+    </a>
+    <a class="button secondary" href="docs/">Read the docs <span aria-hidden="true">→</span></a>
+  </div>
+  <p class="requirements">PNG · 384 × 64 pixels</p>
+</section>

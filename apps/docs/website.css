@@ -1,29 +1,101 @@
-.hero { overflow: clip }
-.lead h1 { font-size: clamp(2.75rem, 5.65vw, 4.7rem); letter-spacing: -.047em }
-.lead small { display: block; margin-top: 1.3rem; font-size: .84rem; color: #b4cae5 }
-.proofs::before { background: radial-gradient(ellipse, #008dce55, transparent 70%) }
-.proofs .ticket { padding: .7rem .6rem 1rem; min-height: 0 }
-.proofs img { width: 100%; aspect-ratio: 384 / 290; object-fit: contain; background: white }
-.proofs img:not(.news), .proofs:has(:checked:not([value=news])) .news { display: none }
-.proofs:has([value=invoice]:checked) .invoice, .proofs:has([value=bulletin]:checked) .bulletin { display: block }
-.tour { display: grid; grid-template-columns: 4fr 5fr; gap: 7%; align-items: center; padding-block: clamp(3rem, 7vw, 6rem) }
-.tour h2 { font-size: clamp(2.2rem, 4.1vw, 3.55rem); letter-spacing: -.042em; text-wrap: balance; margin-block: .75rem 1.25rem }
-.tour p:not(.eyebrow), .start p { color: var(--muted); max-width: 43ch; margin-bottom: 1rem }
-.tour a { display: inline-block; font-weight: 650; padding-block: .6rem }
-.tour img { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 56px #0915331c }
-.start { display: flex; align-items: center; gap: 1.4rem; padding-block: 2.6rem; border-top: 2px dashed var(--line) }
-.start img { border-radius: 22% }
-.start h2 { font-size: 1.55rem }
-.start p { max-width: 52ch; margin: .4rem 0 0 }
-.start a { margin-left: auto }
-@media (max-width: 960px) {
-  .lead h1 { font-size: 5.7vw }
-  .tour { gap: 4% }
+/* A paper preview built from the Mac renderer's original, unscaled source files. */
+.intro, .editor { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 5vw, 5rem) }
+.intro { padding-block: clamp(3rem, 5.8vw, 5rem) }
+.lead h1 { font-size: clamp(2.3rem, 5.3vw, 4.45rem); line-height: 1.08; letter-spacing: -.04em }
+.lead h1 span, .start h2 span { color: var(--link) }
+.lead > p:first-of-type, .editor h2 + p { margin-top: 1.4rem; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--copy); line-height: 1.65; max-width: 46ch }
+.actions, .requirements, .quiet, .titlebar, .measure { display: flex; align-items: center }
+.actions { margin-top: 1.8rem; gap: .35rem 1.1rem; flex-wrap: wrap }
+.actions .button { min-height: 3.5rem; font-size: 1.05rem; padding-inline: 1.45rem }
+.quiet { color: var(--copy); gap: .45rem; min-height: 2.75rem; font-size: .955rem; text-decoration: none }
+.quiet span { font-size: 1.15rem }
+.quiet:hover { text-decoration: underline }
+.requirements { gap: .42rem; color: var(--muted); font-size: .875rem; margin-top: 1rem }
+.requirements svg { color: var(--link); stroke-width: 2.3 }
+.preview { width: min(100%, 31rem); margin-inline: auto; min-width: 0 }
+.window { background: var(--card); border: 1px solid var(--line); border-radius: 1.1rem; overflow: hidden; box-shadow: 0 10px 26px -18px #0915333d }
+.titlebar { position: relative; justify-content: center; min-height: 3.05rem; gap: .5rem; border-bottom: 1px solid var(--line); font-weight: 675; font-size: .91rem }
+.titlebar i { position: absolute; left: 1.1rem; width: .62rem; height: .62rem; border-radius: 50%; background: #ff6059; box-shadow: 1.05rem 0 #ffbd44, 2.1rem 0 #28c840 }
+.window .switcher { margin-block: .95rem }
+.window .stage { border-block: 1px solid var(--line); aspect-ratio: 1.82 }
+.window .strip { width: 61%; padding-top: .3rem }
+.strip img { width: 100% }
+.measure { gap: .45rem; color: var(--muted); padding: .78rem 1.05rem; font-size: .84rem }
+.measure span:first-of-type { margin-right: auto }
+.measure span:not(:first-of-type) { font: .8rem var(--mono) }
+.invoice, .bulletin, .review,
+.window:has(:checked:not([value=news])) .news, .screens:has([value=review]:checked) .format { display: none }
+.window:has([value=invoice]:checked) .invoice, .window:has([value=bulletin]:checked) .bulletin,
+.screens:has([value=review]:checked) .review { display: block }
+figcaption { margin-top: .9rem; color: var(--muted); font-size: .84rem }
+
+/* Flat sections follow the same rhythm as WolfWave's product page. */
+.band, .editor, .start { padding-block: clamp(3rem, 5vw, 4.5rem) }
+.band { background: var(--surface) }
+.center { text-align: center }
+.kicker { display: inline-flex; gap: .65rem; align-items: center; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); color: var(--copy); padding: .48rem .8rem; text-transform: uppercase; font: 650 .75rem/1.45 var(--mono); letter-spacing: .1em }
+.kicker span { color: var(--link); background: var(--tint); border-radius: .32rem; padding: 0 .28rem; letter-spacing: .02em }
+h2 { font-size: clamp(2rem, 3.7vw, 3rem); line-height: 1.09 }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; margin-top: 3.15rem }
+.features div { display: flex; align-items: start; flex-direction: column }
+.features svg { width: 1.6rem; height: 1.6rem; margin-bottom: .85rem; color: var(--link) }
+h3 { font-size: 1.27rem }
+.features p { margin-block: .55rem 1rem; font-size: 1.04rem; line-height: 1.7; color: var(--copy) }
+.features a, .editor > div a { display: inline-flex; gap: .5rem; align-items: center; font-weight: 620; text-decoration: none; font-size: .94rem; padding-block: .38rem }
+.features a { margin-top: auto }
+.features a:hover, .editor > div a:hover { text-decoration: underline }
+.editor h2 + p { font-size: 1.125rem; margin-bottom: 1rem }
+.screens > div { aspect-ratio: 880/680; display: grid; place-items: center }
+.screens a { display: block; cursor: zoom-in; border-radius: .95rem; border: 1px solid var(--line); overflow: hidden; box-shadow: 0 10px 28px -16px #09153335 }
+.screens .review { display: none }
+.screens .switcher { margin-top: 1.25rem }
+.faq { max-width: 48rem }
+.faq .center { margin-bottom: 2rem }
+details { padding-inline: 1.35rem; background: var(--card); border: 1px solid var(--line); border-radius: .65rem; margin-top: .75rem }
+summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; cursor: pointer; list-style: none; font-size: 1.125rem; font-weight: 620; padding-block: 1rem; line-height: 1.45 }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; color: var(--link); font-size: 1.5rem; font-weight: 450; line-height: 1 }
+details[open] summary::after { content: "−" }
+details:hover { border-color: var(--link) }
+details p { padding-bottom: 1.25rem; color: var(--copy); font-size: 1.05rem }
+.start img { margin: 0 auto 1.35rem; border-radius: 22.37% }
+.start .actions, .start .requirements { justify-content: center }
+@media (prefers-reduced-motion: no-preference) {
+  .strip img, .screens a { animation: appear .22s ease-out }
+  @keyframes appear { from { opacity: .55; transform: translateY(-4px) } }
 }
-@media (max-width: 780px) {
-  .lead h1 { font-size: clamp(2.35rem, 10.6vw, 4rem) }
-  .tour { grid-template-columns: 1fr; gap: 1.5rem }
-  .tour h2, .tour p:not(.eyebrow) { max-width: none }
-  .start { flex-direction: column; text-align: center }
-  .start a { margin: 0 }
+@media (max-width: 62rem) {
+  .intro { grid-template-columns: minmax(0, 1fr); text-align: center; max-width: 36rem }
+  .lead h1 { font-size: clamp(2.4rem, 7vw, 3.7rem) }
+  .lead > p:first-of-type { margin-inline: auto }
+  .actions, .requirements { justify-content: center }
+  .preview { text-align: left }
+  .features { gap: 1.4rem }
+}
+@media (max-width: 48rem) {
+  .intro { padding-block: 2.25rem; gap: 1.45rem }
+  .features, .editor { grid-template-columns: 1fr; max-width: 32rem; margin-inline: auto }
+  .features { gap: 2.4rem; margin-top: 2rem }
+  .features p { margin-bottom: .45rem }
+  .editor { text-align: center }
+  .editor h2 + p { margin-inline: auto }
+}
+@media (max-width: 40rem) {
+  .lead h1 { font-size: clamp(2rem, 9.6vw, 3.2rem) }
+  .lead > p:first-of-type { margin-top: 1.1rem }
+  .actions { margin-top: 1.15rem; flex-direction: column; align-items: stretch }
+  .quiet { justify-content: center }
+  .lead .requirements { margin-top: .3rem; font-size: .805rem }
+  .titlebar { min-height: 2.8rem }
+  .titlebar i { width: .49rem; height: .49rem; left: .85rem; box-shadow: .85rem 0 #ffbd44, 1.7rem 0 #28c840 }
+  .window .switcher { margin-block: .55rem }
+  .window .stage { aspect-ratio: 1.55 }
+  .window .strip { width: 72% }
+  .measure { padding: .7rem .85rem; font-size: .79rem }
+  .measure span:not(:first-of-type) { font-size: .74rem }
+  .editor h2 + p, summary { font-size: 1.05rem }
+  .faq { width: 90% }
+  details { padding-inline: 1rem }
+  .start h2 span { display: block }
+  .start .actions { gap: .8rem }
 }
