@@ -24,9 +24,22 @@ This is a reconstruction from the same Swift drawing instructions. It matched th
 
 ## Printer readouts
 
-**20 December 2026.** The setup sheet uses signal strength from the latest foreground Bluetooth scan. It records the time of the last successful paperless check for the selected printer after a valid zero-flag reply. Both readings are session data. The print width comes from HowlSpool’s 384-dot raster profile. [Apple’s discovery callback](https://developer.apple.com/documentation/corebluetooth/cbcentralmanagerdelegate/centralmanager%28_%3Adiddiscover%3Aadvertisementdata%3Arssi%3A%29)
+**29 December 2026 · One CTP500TL, no print job.** A foreground scan found the saved printer advertising AF30. A separate diagnostic enumerated both services and all eight characteristics visible to Core Bluetooth. The app’s controller then found the same printer at −47 dBm, received a valid ready reply and read device version `3.0.50H`. It disconnected with the previous paper warning intact. These observations apply to this unit.
 
-Battery level and firmware revision are still open. HowlSpool discovers the print service only. Checking whether this unit exposes the standard Battery or Device Information service requires a physical printer session. The reported status flags have no verified mapping for battery percentage, temperature or paper remaining. [Bluetooth Battery Service](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/BAS_v1.1/out/en/index-en.html) · [Bluetooth Device Information Service](https://www.bluetooth.com/specifications/specs/device-information-service/)
+| Service | Characteristics | What the Mac observed |
+| --- | --- | --- |
+| AE30 | AE01, AE02 | Write without response and notify. The known status and device information requests used this pair. |
+| AE30 | AE03, AE04, AE05 | Write without response, notify and indicate respectively. Left unused. |
+| AE30 | AE10 | Read and write. A read returned four zero bytes. Its meaning is unknown. No write was attempted. |
+| AE3A | AE3B, AE3C | Write without response and notify. Left unused. |
+
+The negotiated limits were 182 bytes per write without response and 512 with response. They describe that connection. Two controller checks measured −47 and −57 dBm. The signed app displayed the same version. Its first scan after disconnect missed the printer and the next found it at −52 dBm. A missed scan leaves the saved selection available for **Check Connection**. The 384-dot print width comes from HowlSpool’s profile.
+
+**Check Connection** sends the usual `A3` request. After a valid ready reply, HowlSpool requests `A8` device information once if the link can send. This unit replied with a ten-byte payload containing three undocumented bytes followed by a seven-character version. The app checks the frame, CRC and version format. It skips the version if the reply is unsupported or takes longer than two seconds. Print jobs never request it. The [community CTP500 implementation](https://github.com/jamesccupps/CTP500-Print-Server/blob/b82023318a0dca2786f480c4bb6cd15b52e62c9e/ctp500/catproto.py) identifies this field as firmware text. The app uses **Device version** because the manufacturer has not confirmed the field.
+
+**Battery and other readings.** This connection exposed neither the [Battery Service](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/BAS_v1.1/out/en/index-en.html) (`180F` / `2A19`) nor [Device Information](https://www.bluetooth.com/specifications/specs/device-information-service/) (`180A` / `2A26`). No verified field supplied charge, temperature, paper remaining or a specific fault description. Do not infer these from the signal, the two other status bytes, AE10 or manufacturer data. Battery commands described for [other printer families](https://docs.rs/meowprint/latest/meowprint/protocol/index.html) use different framing. The connected example in [CorePrint’s iPhone screenshots](https://apps.apple.com/us/app/coreprint/id6745878149) shows the printer name and “Connected.” The percentage in the iOS status bar belongs to the phone. A printer percentage elsewhere in CorePrint remains unverified.
+
+**Data handling.** Keep the selected printer’s name and identifier on this Mac. Keep signal, check time and version in memory only. Clear the check and version on selection change. Discard raw replies and advertising data. Scan for the two known service IDs only, discover just the verified print endpoints in normal use and disconnect promptly. [Apple’s Bluetooth guidance](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/BestPracticesForInteractingWithARemotePeripheralDevice/BestPracticesForInteractingWithARemotePeripheralDevice.html)
 
 ## How to talk to it
 
@@ -48,7 +61,7 @@ Apple references checked 19 December 2026 include [central role operations](http
 
 ## Reproducing the one-strip test
 
-Use a charged printer with the included paper, cover shut and CorePrint disconnected. Ask before another physical run. Keep the first repeat to one copy of the known strip. Stop on abnormal heat, a warning light, a jam, or unexpected feed. Never exercise firmware, reset, arbitrary density or undocumented write endpoints.
+Use a charged printer with the included paper, cover shut and CorePrint disconnected. Ask before another physical run. Keep the first repeat to one copy of the known strip. Stop on abnormal heat, a warning light, a jam, or unexpected feed. Never send firmware updates, resets or unverified density commands, or write to undocumented endpoints.
 
 The frame layout below is the observed working subset of the community “cat printer” or “tiny” protocol. Numbers in code formatting are hexadecimal unless specified. A frame has a two-byte prefix, command, direction, two-byte little-endian payload length, payload, CRC-8 over the payload only and a trailing byte. CRC-8 uses polynomial `07`, initial value zero, no reflection or final XOR. The check value for ASCII `123456789` is `F4`.
 

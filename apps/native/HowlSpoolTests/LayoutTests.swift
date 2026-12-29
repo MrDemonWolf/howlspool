@@ -107,6 +107,12 @@ struct LayoutTests {
         })
     }
 
+    @Test func sidebarGroupsKeepEveryAvailablePrintTypeOnce() {
+        typealias Kind = LayoutTemplate.Kind
+        #expect(Kind.basicStarters == [.note, .receipt, .photo])
+        #expect(Kind.starters == Kind.allCases.filter { $0 != .research })
+    }
+
     @Test func savedResearchRemainsReadableOutsideTheStarterList() throws {
         #expect(!LayoutTemplate.Kind.starters.contains(.research))
         #expect(LayoutTemplate.presets(.research).isEmpty)

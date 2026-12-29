@@ -89,7 +89,9 @@ struct LayoutTemplate: Codable, Equatable, Identifiable, Sendable {
         case note, receipt, photo, research, news, invoice, custom
 
         // Keep older saved research cards editable without offering new ones.
-        static let starters = allCases.filter { $0 != .research }
+        static let basicStarters: [Self] = [.note, .receipt, .photo]
+        static let moreStarters: [Self] = [.news, .invoice, .custom]
+        static let starters = basicStarters + moreStarters
 
         var id: Self { self }
         var title: String {

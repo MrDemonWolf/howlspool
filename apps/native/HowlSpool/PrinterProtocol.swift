@@ -35,6 +35,7 @@ enum PrinterProtocol {
     static let maxContentRows = 448
     static let maxFrameLength = bytesPerRow + 8
     static let statusQuery = request(0xA3, [0])
+    static let deviceInfoQuery = request(0xA8, [0])
 
     static func millimeters(forDots count: Int) -> Double {
         Double(count) * 25.4 / 200
@@ -43,6 +44,7 @@ enum PrinterProtocol {
     enum Reply: Equatable {
         case status(flags: UInt8)
         case flow(paused: Bool)
+        case deviceVersion(String)
     }
 
     enum ProtocolError: LocalizedError {
@@ -71,7 +73,8 @@ enum PrinterProtocol {
                 }
                 let command = bytes[2]
                 let count = Int(bytes[4])
-                guard (command == 0xA3 && count == 3) || (command == 0xAE && count == 1) else {
+                guard (command == 0xA3 && count == 3) || (command == 0xAE && count == 1)
+                    || (command == 0xA8 && count == 10) else {
                     throw ProtocolError.invalidReply
                 }
                 let end = 6 + count
@@ -79,7 +82,17 @@ enum PrinterProtocol {
                 guard bytes[end] == crc(Data(bytes[6..<end])), bytes[end + 1] == 0xFF else {
                     throw ProtocolError.invalidReply
                 }
-                replies.append(command == 0xA3 ? .status(flags: bytes[6]) : .flow(paused: bytes[6] != 0))
+                switch command {
+                case 0xA3: replies.append(.status(flags: bytes[6]))
+                case 0xAE: replies.append(.flow(paused: bytes[6] != 0))
+                default:
+                    // This CTP500TL puts three opaque bytes before its seven-character version.
+                    guard let version = String(bytes: bytes[9..<end], encoding: .ascii),
+                          version.wholeMatch(of: /[0-9]\.[0-9]\.[0-9]{2}[A-Za-z]/) != nil else {
+                        throw ProtocolError.invalidReply
+                    }
+                    replies.append(.deviceVersion(version))
+                }
                 bytes.removeFirst(end + 2)
             }
             return replies

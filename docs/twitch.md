@@ -2,7 +2,7 @@
 
 HowlSpool listens for Twitch events on the Mac. You can design and test a ticket before connecting an account.
 
-The official event and authorization references below were checked **19 December 2026**. Confidence is high in the documented mappings. No account was registered, authorized or tested.
+**29 December 2026.** MrDemonWolf, Inc. registered HowlSpool as a **Public** client in **Application Integration**. The signed local ZIP contains the registered ID. The Mac app showed **Connect with Twitch** without a developer setup field. Twitch accepted a device-code request for the three read scopes below. Broadcaster consent, token refresh and live events still need an account test.
 
 ## Pick a layout and test it
 
@@ -24,7 +24,7 @@ The official event and authorization references below were checked **19 December
 
 ### Bundle the public Client ID
 
-1. Use the Client ID for HowlSpool’s own **Public** app in the Twitch Developer Console. The ID is readable in the packaged app. Keep client secrets and account tokens out of build configuration.
+1. Open **Applications → HowlSpool → Manage** in the [Twitch Developer Console](https://dev.twitch.tv/console/apps). Use the existing public Client ID. The registered redirect is `http://localhost`. The [device-code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#device-code-grant-flow) uses Twitch’s activation page and requires no local server or client secret. Keep tokens out of build configuration.
 2. From the repo root, copy the example and set `HOWLSPOOL_TWITCH_CLIENT_ID` in the ignored `Config.xcconfig` file. Do this once per checkout.
 
    ```bash
@@ -33,7 +33,7 @@ The official event and authorization references below were checked **19 December
 
 3. Run `./script/build_and_run.sh package`. The ZIP at `DerivedData/HowlSpool-Local.zip` includes the ID. Recipients can go directly to **Connect with Twitch** and approve access to their own account in the browser.
 
-For private GitHub QA builds, set the repository’s Actions variable `HOWLSPOOL_TWITCH_CLIENT_ID` under **Settings → Secrets and variables → Actions → Variables**. Main and manual CI runs verify that the ID reached the packaged app. Pull request builds use the manual field. [GitHub Actions variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables)
+Private GitHub QA builds require the public Client ID in the repository variable `HOWLSPOOL_TWITCH_CLIENT_ID`. Main and manual runs stop before packaging if the value is missing, malformed or differs from the bundled ID. Pull request builds leave the ID blank and use the manual field. [GitHub Actions variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables)
 
 ## Event map
 
@@ -60,7 +60,7 @@ Use the broadcaster's user ID as `broadcaster_user_id` except for raids. Account
 
 ## Authentication and delivery
 
-**Local path.** HowlSpool follows EchoPaw and WolfWave’s public-client device-code flow. It verifies the Twitch activation link and polls until approval, expiry or cancellation. Sign-in requires outgoing network access. Starting the listener separately rechecks the saved grant against the enabled rules. Register HowlSpool’s own public client and verify consent, refresh and EventSub in a signed build before relying on live tickets.
+**Local path.** HowlSpool verifies the Twitch activation link and polls until approval, expiry or cancellation. Sign-in requires outgoing network access. Starting the listener rechecks the saved grant against the enabled rules.
 
 Store tokens in Keychain, isolated from tests. [Validate](https://dev.twitch.tv/docs/authentication/validate-tokens/) at startup and hourly. Match client, broadcaster and scopes. [Refresh](https://dev.twitch.tv/docs/authentication/refresh-tokens/) serially on expiry or 401, save rotated tokens, retry the API call once and request sign-in if invalid. Stop on revocation, invalidate pending approvals and clear credentials on unlink. Never log tokens, device codes or raw viewer payloads.
 

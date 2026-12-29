@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      cold_build:
+        description: Skip restoring and saving the Bun and Xcode caches
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +31,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+          no-cache: ${{ inputs.cold_build || false }}
       - name: Check Swift headers against Git history
         run: bun run check:headers
       - name: Build and test the offline guide
@@ -35,6 +41,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: HowlSpool-guides
+          compression-level: 0
           path: |
             apps/docs/dist/HowlSpool-Guide.zip
             apps/docs/dist/HowlSpool-Artwork.zip
@@ -45,30 +52,44 @@ jobs:
     name: macOS build and tests
     runs-on: xcode-27
     timeout-minutes: 20
+    env:
+      XCODE_XCCONFIG_FILE: ${{ github.workspace }}/.github/ci.xcconfig
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Test Swift code
+      - name: Identify Xcode and the macOS SDK
+        id: toolchain
+        env:
+          APP_HASH: ${{ hashFiles('apps/native/HowlSpool/**/*.swift', 'apps/native/**/*.pbxproj', 'apps/native/**/*.xcconfig', '.github/ci.xcconfig') }}
         run: |
-          xcodebuild -version
-          ./script/build_and_run.sh test
+          xcode="$(xcodebuild -version)"
+          echo "$xcode"
+          sdk="$(xcrun --sdk macosx --show-sdk-build-version)"
+          echo "prefix=howlspool-xcode-v1-$RUNNER_ARCH-${xcode##* }-$sdk-$APP_HASH-" >> "$GITHUB_OUTPUT"
+      - name: Restore Xcode compiler cache
+        if: ${{ !inputs.cold_build }}
+        id: compiler
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: DerivedData/CompilationCache.noindex
+          key: ${{ steps.toolchain.outputs.prefix }}${{ hashFiles('apps/native/HowlSpoolTests/**/*.swift') }}
+          restore-keys: ${{ steps.toolchain.outputs.prefix }}
+      - name: Test Swift code
+        run: ./script/build_and_run.sh test
       - name: Build ad-hoc macOS app
         env:
           TWITCH_CLIENT_ID: ${{ github.event_name != 'pull_request' && vars.HOWLSPOOL_TWITCH_CLIENT_ID || '' }}
         run: |
           export LC_ALL=C
-          if [[ -n "$TWITCH_CLIENT_ID" ]]; then
-            if [[ ! "$TWITCH_CLIENT_ID" =~ ^[A-Za-z0-9]{1,80}$ ]]; then
-              echo "::error::HOWLSPOOL_TWITCH_CLIENT_ID must contain only ASCII letters and numbers."
-              exit 1
-            fi
-            printf 'HOWLSPOOL_TWITCH_CLIENT_ID = %s\n' "$TWITCH_CLIENT_ID" > apps/native/HowlSpool/Config.xcconfig
+          if [[ "$GITHUB_EVENT_NAME" != pull_request && ! "$TWITCH_CLIENT_ID" =~ ^[A-Za-z0-9]{1,80}$ ]]; then
+            echo "::error::Set HOWLSPOOL_TWITCH_CLIENT_ID to the public Twitch Client ID before packaging QA builds."
+            exit 1
           fi
           xcodebuild -project apps/native/HowlSpool.xcodeproj -scheme HowlSpool \
             -configuration Release -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath DerivedData/CI -quiet CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-            PRODUCT_BUNDLE_IDENTIFIER=com.mrdemonwolf.howlspool.ci build
+            PRODUCT_BUNDLE_IDENTIFIER=com.mrdemonwolf.howlspool.ci HOWLSPOOL_TWITCH_CLIENT_ID="$TWITCH_CLIENT_ID" build
           bundled_id="$(plutil -extract TwitchClientID raw -o - DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Info.plist)"
           if [[ "$bundled_id" != "$TWITCH_CLIENT_ID" ]]; then
             echo "::error::The Twitch Client ID in the app bundle does not match the build configuration."
@@ -83,11 +104,19 @@ jobs:
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
             DerivedData/CI/Build/Products/Release/HowlSpool.app DerivedData/CI/HowlSpool-CI.zip
+          unzip -tq DerivedData/CI/HowlSpool-CI.zip
       - name: Attach macOS QA build
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: HowlSpool-macOS-QA
           path: DerivedData/CI/HowlSpool-CI.zip
+          compression-level: 0
           if-no-files-found: error
           retention-days: 14
+      - name: Save Xcode compiler cache
+        if: github.ref == 'refs/heads/main' && !inputs.cold_build && steps.compiler.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: DerivedData/CompilationCache.noindex
+          key: ${{ steps.compiler.outputs.cache-primary-key }}

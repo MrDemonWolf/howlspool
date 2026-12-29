@@ -42,7 +42,7 @@ final class PrinterController: NSObject {
     private(set) var devices: [PrinterDevice] = []
     private(set) var selectedID: UUID?
     private(set) var status = "Scan for your printer to get started."
-    private(set) var lastSuccessfulCheck: Date?
+    private(set) var lastSuccessfulCheck: (date: Date, version: String?)?
     private(set) var lastResult: PrinterResult?
     private(set) var lastPrintReview: PrintReview?
     private(set) var bluetoothUnavailable = false
@@ -55,14 +55,14 @@ final class PrinterController: NSObject {
     var isPrinting: Bool { isActive && !isChecking }
     var awaitingStatus: Bool { stage == .finalReply }
     var canPrint: Bool { selectedID != nil && isIdle && !bluetoothUnavailable }
-    var selectedScanSignalDBm: Int? { devices.first { $0.id == selectedID }?.scanSignalDBm }
+    var selectedDevice: PrinterDevice? { devices.first { $0.id == selectedID } }
     private var idleMessage: String {
         selectedID == nil ? "Scan for your printer to get started." : "Printer saved. Ready to connect when you print."
     }
 
     private enum Stage {
         case idle, startingScan, scanning, startingPrint, locating, connecting, services
-        case characteristics, subscribing, preflightWrite, preflightReply, writing, finalReply, disconnecting
+        case characteristics, subscribing, preflightWrite, preflightReply, deviceInfo, writing, finalReply, disconnecting
     }
 
     struct Job {
@@ -99,6 +99,8 @@ final class PrinterController: NSObject {
         mutating func receive(_ data: Data, expectingStatus: Bool) throws -> UInt8? {
             for reply in try replies.append(data) {
                 switch reply {
+                case .deviceVersion:
+                    throw PrinterProtocol.ProtocolError.invalidReply
                 case .flow(let pause):
                     paused = pause
                 case .status(let flags):
@@ -132,8 +134,8 @@ final class PrinterController: NSObject {
         }
     }
 
-    private static let advertisedService = CBUUID(string: "AF30")
     private static let service = CBUUID(string: "AE30")
+    private static let discoveryServices = [CBUUID(string: "AF30"), service]
     private static let write = CBUUID(string: "AE01")
     private static let notify = CBUUID(string: "AE02")
     private static let paperCheckKey = "printer.needsPaperCheck"
@@ -197,7 +199,11 @@ final class PrinterController: NSObject {
         central?.stopScan()
         timeout?.cancel()
         stage = .idle
-        if nearby.isEmpty {
+        if let selectedID {
+            status = nearby[selectedID] == nil
+                ? "Your saved printer didn’t appear in this scan. Try Check Connection or scan again."
+                : "Found your saved printer. Use Check Connection to get its status."
+        } else if nearby.isEmpty {
             status = "No printer found. Wake your CTP500TL and close CorePrint, then scan again."
         } else {
             status = "Select your CTP500TL."
@@ -282,7 +288,7 @@ final class PrinterController: NSObject {
     private func locate(with central: CBCentralManager) {
         advance(.locating, status: "Looking for your printer…", timeout: .seconds(8),
                 onTimeout: "Printer unavailable. Turn it on and close CorePrint, then try again.")
-        central.scanForPeripherals(withServices: nil)
+        central.scanForPeripherals(withServices: Self.discoveryServices)
     }
 
     private func connect(_ peripheral: CBPeripheral, with central: CBCentralManager) {
@@ -397,21 +403,46 @@ final class PrinterController: NSObject {
         peer.writeValue(query, for: output, type: .withoutResponse)
     }
 
+    private func finishCheck(version: String? = nil) {
+        lastSuccessfulCheck = (.now, version)
+        endSession("Printer replied. No paper used.")
+    }
+
+    private func failStatus(_ flags: UInt8) {
+        let code = String(format: "%02X", flags)
+        fail("Printer reported status 0x\(code). Check paper, cover and charge.")
+    }
+
     private func processReplies(_ value: Data, from peripheral: CBPeripheral) throws {
-        let expectingStatus = stage == .preflightReply || stage == .finalReply
-        if let flags = try job?.receive(value, expectingStatus: expectingStatus) {
-            guard flags == 0 else {
-                let code = String(format: "%02X", flags)
-                fail("Printer reported status 0x\(code). Check paper, cover and charge.")
+        if stage == .deviceInfo {
+            guard let replies = try? job?.replies.append(value) else { finishCheck(); return }
+            guard !replies.isEmpty else { return }
+            for case .status(let flags) in replies where flags != 0 {
+                failStatus(flags)
                 return
             }
+            guard replies.count == 1, case .deviceVersion(let version) = replies[0],
+                  job?.replies.hasPartialReply == false else { finishCheck(); return }
+            finishCheck(version: version)
+            return
+        }
+        let expectingStatus = stage == .preflightReply || stage == .finalReply
+        if let flags = try job?.receive(value, expectingStatus: expectingStatus) {
+            guard flags == 0 else { failStatus(flags); return }
             if stage == .finalReply {
                 finish(.sent)
                 return
             }
             if isChecking {
-                lastSuccessfulCheck = .now
-                endSession("Printer replied. No paper used.")
+                // Version is optional. Only ask after a paperless check, never during a print.
+                guard let output, job?.canWrite == true, peripheral.state == .connected,
+                      peripheral.canSendWriteWithoutResponse else {
+                    finishCheck()
+                    return
+                }
+                stage = .deviceInfo
+                setTimeout(.seconds(2)) { $0.finishCheck() }
+                peripheral.writeValue(PrinterProtocol.deviceInfoQuery, for: output, type: .withoutResponse)
                 return
             }
             advance(.writing, status: "Sending the print…", timeout: .seconds(30),
@@ -433,7 +464,7 @@ extension PrinterController: @preconcurrency CBCentralManagerDelegate {
                 stage = .scanning
                 status = "Scanning for CTP500TL printers…"
                 setTimeout(.seconds(8)) { $0.stopScan() }
-                central.scanForPeripherals(withServices: nil)
+                central.scanForPeripherals(withServices: Self.discoveryServices)
             } else if stage == .startingPrint, let job {
                 findTarget(job.target, with: central)
             }
@@ -463,9 +494,6 @@ extension PrinterController: @preconcurrency CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi: NSNumber) {
         guard self.central === central, stage == .scanning || stage == .locating else { return }
-        let advertised = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? [])
-            + (advertisementData[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? [])
-        guard advertised.contains(Self.advertisedService) || advertised.contains(Self.service) else { return }
         let id = peripheral.identifier
         if stage == .locating {
             if id == job?.target { connect(peripheral, with: central) }
@@ -500,6 +528,8 @@ extension PrinterController: @preconcurrency CBCentralManagerDelegate {
         guard self.central === central, peer === peripheral else { return }
         if stage == .disconnecting {
             disconnected()
+        } else if stage == .deviceInfo {
+            finishCheck()
         } else if isActive, central.state == .poweredOn, job?.retryDiscovery() == true {
             nearby[peripheral.identifier] = nil
             peripheral.delegate = nil
@@ -568,6 +598,7 @@ extension PrinterController: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard peer === peripheral, input === characteristic, isActive else { return }
         guard error == nil, let value = characteristic.value else {
+            if stage == .deviceInfo { finishCheck(); return }
             fail("The printer status reply could not be read.")
             return
         }

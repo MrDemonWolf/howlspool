@@ -1,0 +1,4 @@
+// Share compiler results across the isolated test and QA builds.
+COMPILATION_CACHE_ENABLE_CACHING = YES
+COMPILATION_CACHE_CAS_PATH = $(SRCROOT)/../../DerivedData/CompilationCache.noindex
+COMPILER_INDEX_STORE_ENABLE = NO

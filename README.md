@@ -8,11 +8,11 @@ review the same monochrome pixels the app will send to the printer.
 
 ## Features
 
-- **Printer guide** covers setup, troubleshooting and the
-  [Bluetooth exchange that worked](docs/printer.md).
-- **Template editor** includes notes, itemized receipts, photos with
-  captions, news briefs and mini invoices. Reorder
-  text, dividers and images in a custom layout.
+- **Printer Setup** checks the connection without using paper. Open
+  **Printer Details** for signal strength, the last check and device
+  version when available. [Bluetooth field notes](docs/printer.md#printer-readouts)
+- **New Print** starts with Note, Receipt and Photo. Expand **More Prints**
+  for Newspaper, Invoice and Custom layouts.
 - **Print controls** include side and vertical padding, lighter or darker
   rendering, Bluetooth send pacing and extra paper for tearing.
 - **Assets** gives you three built-in stamps and local imports for
@@ -117,6 +117,23 @@ With repository access, open a successful main run and look under
 **Artifacts** for **HowlSpool-guides** and **HowlSpool-macOS-QA**.
 The downloads expire after 14 days. For local printer tests on the
 signing Mac, use the signed local ZIP.
+
+### Build caches
+
+CI reuses the Bun executable and Xcode compiler results. Every Mac run
+still runs the Swift tests, builds the Release app and verifies the bundle.
+Only successful Mac jobs on `main` save compiler results. Pull requests,
+reruns and test-only edits can reuse them when the app source, build
+settings, runner architecture, Xcode build and macOS SDK match.
+The cache excludes app bundles, signing keys and test results.
+
+- For one cold run, open **Actions → CI → Run workflow** and select
+  **Skip restoring and saving the Bun and Xcode caches**. Existing caches
+  stay available for subsequent runs.
+- To clear a bad cache, open [Actions → Caches](https://github.com/MrDemonWolf/howlspool/actions/caches).
+  Remove the affected `bun-` entry or the `howlspool-xcode-` entries
+  sharing the prefix in the **Restore Xcode compiler cache** log.
+  Run CI normally on `main` to repopulate the cache.
 
 ### Code Quality
 

@@ -8,10 +8,6 @@
 
 import SwiftUI
 
-extension PrinterController {
-    var selectionName: String? { devices.first { $0.id == selectedID }?.name }
-}
-
 struct PreviewPane: View {
     let raster: LayoutRaster?
     let issue: String?
@@ -225,7 +221,7 @@ struct PrintReviewView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 12) {
                     Text(job.title).font(.title2.bold()).lineLimit(2)
-                    if let name = printer.selectionName {
+                    if let name = printer.selectedDevice?.name {
                         Button { choosingPrinter = true } label: {
                             HStack {
                                 Label(name, systemImage: "printer").lineLimit(1)
@@ -239,15 +235,6 @@ struct PrintReviewView: View {
                         Label("No printer selected", systemImage: "printer").foregroundStyle(.secondary)
                     }
                     Divider()
-                    Text("Bluetooth send speed").font(.headline)
-                    Picker("Bluetooth send speed", selection: $pacing) {
-                        Text("Normal").tag(PrintOptions.Pacing.normal)
-                        Text("Slower").tag(PrintOptions.Pacing.slower)
-                        Text("Slowest").tag(PrintOptions.Pacing.slowest)
-                    }
-                    .pickerStyle(.segmented).labelsHidden()
-                    Text("Try a slower transfer if rows go missing. Motor speed and heat stay the same.")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Text("Extra paper for tearing").font(.headline)
                     Picker("Extra paper for tearing", selection: $feed) {
                         Text("8 mm").tag(PrintOptions.Feed.short)
@@ -257,6 +244,16 @@ struct PrintReviewView: View {
                     .pickerStyle(.segmented).labelsHidden()
                     Text(feed == .standard ? "12 mm is the tested allowance." : "Check the bottom edge before tearing.")
                         .font(.caption).foregroundStyle(.secondary)
+                    DisclosureGroup("Bluetooth send speed") {
+                        Picker("Bluetooth send speed", selection: $pacing) {
+                            Text("Normal").tag(PrintOptions.Pacing.normal)
+                            Text("Slower").tag(PrintOptions.Pacing.slower)
+                            Text("Slowest").tag(PrintOptions.Pacing.slowest)
+                        }
+                        .pickerStyle(.segmented).labelsHidden()
+                        Text("Slow the transfer if rows go missing. Motor speed and heat stay the same.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .frame(width: 270, alignment: .leading)
             }
@@ -274,8 +271,14 @@ struct PrintReviewView: View {
             }
             Divider()
             HStack {
-                Text("1 copy · About \(options.lengthInMillimeters(contentRows: job.raster.height), format: .number.precision(.fractionLength(0))) mm total")
+                let length = options.lengthInMillimeters(contentRows: job.raster.height)
+                let summary = Text("1 copy · About \(length, format: .number.precision(.fractionLength(0))) mm total")
+                summary
                     .foregroundStyle(.secondary).monospacedDigit()
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Print summary")
+                    .accessibilityValue(summary)
+                    .accessibilityIdentifier("printSummary")
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -317,10 +320,12 @@ struct PrinterSetupView: View {
                     connectionControls
                     Divider()
                     connectionStatus
-                    Divider()
-                    printerDetails
+                    if let device = printer.selectedDevice {
+                        Divider()
+                        printerDetails(device)
+                    }
                 }
-                Text("Blinking green means pairing mode. HowlSpool disconnects after each job. Close CorePrint on other devices before connecting.")
+                Text("The light blinks green for pairing and red for low battery. Close CorePrint first. HowlSpool disconnects after each job.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -432,25 +437,28 @@ struct PrinterSetupView: View {
         }
     }
 
-    private var printerDetails: some View {
-        HStack(alignment: .top, spacing: 12) {
-            printerDetail("Last scan signal", value: printer.selectedScanSignalDBm.map { "\($0) dBm" } ?? "No reading")
-            printerDetail("Last successful check",
-                          value: printer.lastSuccessfulCheck?.formatted(
-                              .dateTime.month(.abbreviated).day().hour().minute()
-                          ) ?? "No result yet")
+    private func printerDetails(_ device: PrinterDevice) -> some View {
+        DisclosureGroup("Printer Details") {
+            if let check = printer.lastSuccessfulCheck {
+                printerDetail("Last successful check", value: check.date.formatted(date: .abbreviated, time: .shortened))
+                if let version = check.version {
+                    printerDetail("Device version", value: version)
+                }
+            }
+            if let signal = device.scanSignalDBm {
+                printerDetail("Last scan signal", value: "\(signal) dBm")
+            }
             printerDetail("Print width", value: "\(PrinterProtocol.width) dots")
         }
+        .font(.callout.monospacedDigit())
     }
 
     private func printerDetail(_ title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.callout.weight(.medium)).monospacedDigit()
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
         }
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .help("\(title): \(value)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(value)

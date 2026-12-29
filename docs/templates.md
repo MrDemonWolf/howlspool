@@ -1,6 +1,6 @@
 # Template gallery
 
-Pick a type under **New Print**, then select a **Layout** at the top of the editor. Each layout opens with editable example content and keeps its own draft in the current session. These previews come from the app's renderer. They use the CTP500TL's 384-dot width. The app adds paper feed after the visible design.
+Choose Note, Receipt or Photo under **New Print**. Expand **More Prints** for Newspaper, Invoice and Custom. Select a **Layout** at the top of the editor. Each layout opens with editable example content and keeps its own draft in the current session. These previews come from the app's renderer. They use the CTP500TL's 384-dot width. The app adds paper feed after the visible design.
 
 ## News brief
 

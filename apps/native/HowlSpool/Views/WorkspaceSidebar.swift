@@ -29,10 +29,12 @@ struct WorkspaceSidebar: View {
     var body: some View {
         List(selection: $selection) {
             Section(header: heading("New Print")) {
-                ForEach(LayoutTemplate.Kind.starters) { kind in
-                    templateRow(kind, edited: editedKinds.contains(kind))
-                        .tag(Selection.starter(kind))
-                        .accessibilityIdentifier("workspaceStarter.\(kind.rawValue)")
+                starterRows(LayoutTemplate.Kind.basicStarters)
+                DisclosureGroup {
+                    starterRows(LayoutTemplate.Kind.moreStarters)
+                } label: {
+                    Label("More Prints", systemImage: "ellipsis.circle")
+                        .badge(editedKinds.isDisjoint(with: LayoutTemplate.Kind.moreStarters) ? nil : Text("Edited"))
                 }
             }
             Section(header: heading("Tools")) {
@@ -55,6 +57,14 @@ struct WorkspaceSidebar: View {
         .accessibilityIdentifier("workspaceSidebar")
         .safeAreaInset(edge: .bottom, spacing: 0) {
             printerButton.overlay(alignment: .top) { Divider() }
+        }
+    }
+
+    private func starterRows(_ kinds: [LayoutTemplate.Kind]) -> some View {
+        ForEach(kinds) { kind in
+            templateRow(kind, edited: editedKinds.contains(kind))
+                .tag(Selection.starter(kind))
+                .accessibilityIdentifier("workspaceStarter.\(kind.rawValue)")
         }
     }
 
@@ -83,7 +93,7 @@ struct WorkspaceSidebar: View {
     }
 
     private var printerButton: some View {
-        let name = printer.selectionName
+        let name = printer.selectedDevice?.name
         let caption = printerCaption
         return Button { showPrinters = true } label: {
             Label {

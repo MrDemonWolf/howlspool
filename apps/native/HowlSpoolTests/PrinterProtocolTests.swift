@@ -26,6 +26,37 @@ struct PrinterProtocolTests {
         #expect(PrinterDevice(id: id, name: "Mini Printer").scanSignalDBm == nil)
     }
 
+    private func versionReply(_ text: String = "1.2.34A") -> Data {
+        let payload = Data([0, 1, 2]) + Data(text.utf8)
+        return Data([0x51, 0x78, 0xA8, 1, UInt8(payload.count), 0]) + payload
+            + Data([PrinterProtocol.crc(payload), 0xFF])
+    }
+
+    @Test func deviceVersionIsSeparateFromPrintStatus() throws {
+        #expect(PrinterProtocol.deviceInfoQuery == Data([0x51, 0x78, 0xA8, 0, 1, 0, 0, 0, 0xFF]))
+        let reply = versionReply()
+        for split in 1..<reply.count {
+            var buffer = PrinterProtocol.ReplyBuffer()
+            #expect(try buffer.append(reply.prefix(split)).isEmpty)
+            #expect(try buffer.append(reply.dropFirst(split)) == [.deviceVersion("1.2.34A")])
+            #expect(!buffer.hasPartialReply)
+        }
+        var job = try printJob()
+        #expect(!job.frames.contains(PrinterProtocol.deviceInfoQuery))
+        #expect(throws: PrinterProtocol.ProtocolError.self) {
+            try job.receive(ready + reply, expectingStatus: true)
+        }
+    }
+
+    @Test func rejectsMalformedDeviceInfo() {
+        var corrupt = versionReply()
+        corrupt[9] ^= 1
+        for packet in [corrupt, versionReply("1.2.34"), versionReply("1.2.34\n"), versionReply("1234567")] {
+            var buffer = PrinterProtocol.ReplyBuffer()
+            #expect(throws: PrinterProtocol.ProtocolError.self) { try buffer.append(packet) }
+        }
+    }
+
     @Test func checkedInTestStripProducesTheKnownJob() throws {
         let url = try #require(Bundle(for: FixtureBundle.self).url(forResource: "hello-world", withExtension: "png"))
         let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
