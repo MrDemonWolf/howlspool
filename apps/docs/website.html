@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HowlSpool · Pocket thermal printing for Mac</title>
+  <meta name="description" content="Design notes, miniature newspapers and receipts on your Mac. Preview the actual print dots and send one copy to a Core Innovations CTP500TL over Bluetooth.">
+  <meta property="og:title" content="HowlSpool · Pocket thermal printing for Mac">
+  <meta property="og:description" content="Make a miniature front page on your Mac and print it on a pocket thermal printer.">
+  <meta property="og:image" content="https://mrdemonwolf.github.io/howlspool/docs/assets/ui-news.png">
+  <link rel="icon" href="docs/assets/logo.svg">
+  <link rel="stylesheet" href="docs/styles.css">
+  <link rel="stylesheet" href="website.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="wrap" aria-label="Main">
+  <a class="brand" href="./" aria-current="page"><img src="docs/assets/logo.svg" alt="" width="36" height="36">HowlSpool</a>
+  <a href="#editor">The editor</a>
+  <a class="guide-link" href="docs/">Guides</a>
+  <a class="nav-download" href="https://github.com/MrDemonWolf/howlspool">GitHub <span aria-hidden="true">↗</span></a>
+</nav></header>
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <div class="wrap intro">
+      <div class="lead">
+        <p class="eyebrow">HowlSpool for Mac</p>
+        <h1>Pocket prints,<br><em>made on Mac.</em></h1>
+        <p>Turn a note, a receipt or the day’s headlines into a tiny thermal print. Preview every dot, then send one copy to your Core Innovations CTP500TL over Bluetooth.</p>
+        <div class="actions">
+          <a class="button" href="docs/#guides">Explore the guides <span aria-hidden="true">→</span></a>
+          <a href="docs/download.html">Get print samples <span aria-hidden="true">↓</span></a>
+        </div>
+        <small>macOS 14 or later · Available as source code</small>
+      </div>
+      <figure class="demo proofs">
+        <div class="machine" aria-hidden="true"></div>
+        <div class="ticket">
+          <img class="news" src="docs/assets/template-news.png" alt="The Howl news brief with a headline and byline" width="384" height="255">
+          <img class="invoice" src="docs/assets/template-invoice.png" alt="Sample invoice with two items and a total" width="384" height="289">
+          <img class="bulletin" src="docs/assets/news-bulletin.png" alt="The Howl with a bold, left-aligned masthead" width="384" height="245">
+        </div>
+        <fieldset>
+          <legend>Choose a paper preview</legend>
+          <label><input type="radio" name="sample" value="news" checked>Newspaper</label>
+          <label><input type="radio" name="sample" value="invoice">Invoice</label>
+          <label><input type="radio" name="sample" value="bulletin">Bulletin</label>
+        </fieldset>
+      </figure>
+    </div>
+  </section>
+  <section class="wrap tour" id="editor">
+    <div>
+      <p class="eyebrow">Inside the editor</p>
+      <h2>One roll, 384 dots wide.</h2>
+      <p>Start with a layout, choose a font installed on your Mac and adjust the margins. The preview uses the same black and white pixels the app sends to the printer.</p>
+      <p>Check the strip length and leave room for tearing. Save your layout to use again with new text or artwork.</p>
+      <a href="docs/templates.html">Browse the templates <span aria-hidden="true">→</span></a>
+    </div>
+    <img src="docs/assets/ui-news.png" width="880" height="680" alt="HowlSpool’s Mac editor showing newspaper styles, paper padding and a live print preview">
+  </section>
+  <section class="wrap start">
+    <img src="docs/icon.png" width="92" height="92" alt="">
+    <div><h2>Try your first strip</h2>
+      <p>Print “Hello World” with CorePrint or build HowlSpool from source.</p></div>
+    <a class="button" href="docs/getting-started.html">Set up the printer <span aria-hidden="true">→</span></a>
+  </section>
+</main>
+<footer class="wrap">
+  <span>HowlSpool by <a href="https://www.mrdemonwolf.com/">MrDemonWolf, Inc.</a></span>
+  <a href="docs/LICENSE.txt">MIT license</a><a href="docs/assets/NOTICE.txt">Brand artwork</a><a href="#main">Back to top ↑</a>
+</footer>
+</body></html>

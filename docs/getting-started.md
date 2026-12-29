@@ -19,7 +19,7 @@ The [2025 quick start guide](https://manuals.plus/m/ca076ead508123df907158e581b4
 
 ## Print from HowlSpool on Mac
 
-Open the signed local build from the project workspace. From the repository root with Xcode and the MrDemonWolf signing identity installed, run `./script/build_and_run.sh`. See the [release plan](plan.md#download-and-release-gate) for distribution status.
+Follow the [Mac build instructions](https://github.com/MrDemonWolf/howlspool#getting-started) to build HowlSpool locally with Xcode on Apple silicon. The local build uses its own preferences and requires no developer certificate. See the [release plan](plan.md#download-and-release-gate) for distribution status.
 
 1. Open **Printer Setup** and choose **Scan for Printers**. When macOS prompts for Bluetooth access, allow HowlSpool if you want it to connect.
 2. Choose your CTP500TL. Stop CorePrint on other devices. Use **Check Connection** to request printer status without moving the paper.

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempDisposableSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempDisposableSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import "./build";
@@ -9,6 +9,30 @@ const out = resolve(import.meta.dir, "dist");
 const read = (file: string) => readFileSync(resolve(out, file), "utf8");
 const unzip = (...args: string[]) => execFileSync("unzip", args, { cwd: out, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "distribution", "download"];
+
+test("public pages stay under the project path and offer only guide downloads", () => {
+  const base = "https://mrdemonwolf.github.io/howlspool/";
+  for (const file of ["index.html", ...pages.map(slug => `docs/${slug}.html`)]) {
+    const html = read("site/" + file);
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).not.toMatch(/noindex|href="data:|\.dmg|HowlSpool-CI|<!--/);
+    for (const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      if (link.startsWith("https://")) continue;
+      const url = new URL(link, base + file);
+      expect(url.href.startsWith(base), link).toBe(true);
+      const target = "site/" + url.pathname.slice("/howlspool/".length) + (url.pathname.endsWith("/") ? "index.html" : "");
+      expect(existsSync(resolve(out, target)), file + " → " + link).toBe(true);
+      if (url.hash) expect(read(target)).toContain(`id="${url.hash.slice(1)}"`);
+    }
+  }
+  const files = readdirSync(resolve(out, "site"), { recursive: true });
+  expect(files.filter(f => /\.(zip|dmg|app|p12|p8|xcconfig)$/i.test(f)).sort())
+    .toEqual(["docs/HowlSpool-Artwork.zip", "docs/HowlSpool-Guide.zip"]);
+  for (const file of ["HowlSpool-Artwork.zip", "HowlSpool-Guide.zip"]) {
+    expect(read("site/docs/download.html")).toContain(`href="${file}" download`);
+    expect(readFileSync(resolve(out, "site/docs", file)).equals(readFileSync(resolve(out, file)))).toBe(true);
+  }
+});
 
 test("all guide links, images and section anchors resolve locally", () => {
   for (const slug of pages) {
@@ -37,19 +61,17 @@ test("the four choices match the print-width samples", () => {
 });
 
 const canDraw = process.platform === "darwin" && Bun.spawnSync(["xcode-select", "--print-path"]).success;
-test.skipIf(!canDraw)("Swift draws an installed face and rejects silent substitution", () => {
+test.skipIf(!canDraw)("Swift draws an installed face and rejects silent substitution", async () => {
   using temp = mkdtempDisposableSync(resolve(tmpdir(), "howlspool-test-"));
-  const draw = (name: string) => Bun.spawnSync(["swift", "font-proof.swift", name], {
-    cwd: out, env: { ...process.env, TMPDIR: temp.path },
-  });
-  const sample = draw("Helvetica-Bold");
-  expect(sample.success, sample.stderr.toString()).toBe(true);
-  const [metrics, path] = sample.stdout.toString().trim().split("\n");
+  const draw = (name: string) => Bun.$`swift font-proof.swift ${name}`
+    .cwd(out).env({ ...process.env, TMPDIR: temp.path }).quiet().nothrow();
+  const [sample, missing] = await Promise.all([draw("Helvetica-Bold"), draw("HowlSpool-NoSuchFont")]);
+  expect(sample.exitCode, sample.stderr.toString()).toBe(0);
+  const [metrics, path] = sample.text().trim().split("\n");
   expect(metrics).toMatch(/^Helvetica-Bold · \d+ dots wide · [1-9]\d* black dots$/);
   const png = readFileSync(path);
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([384, 64]);
-  const missing = draw("HowlSpool-NoSuchFont");
-  expect(missing.success).toBe(false);
+  expect(missing.exitCode).toBe(1);
   expect(missing.stderr.toString()).toContain("No exact font match");
 }, 30000);
 

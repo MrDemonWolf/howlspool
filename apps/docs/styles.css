@@ -33,7 +33,7 @@ header, .hero { background: var(--navy); color: #fff }
 header nav, .brand, .actions, .section-head, footer, .file, .release, .next { display: flex; align-items: center }
 header nav { gap: clamp(1rem, 3vw, 2rem); min-height: 82px; border-bottom: 1px solid #ffffff26 }
 header a, .actions a:where(:not(.button)) { color: inherit; font-size: .92rem; font-weight: 560; text-decoration: none; padding-block: .6rem }
-.guide-link, .column { display: none }
+.column { display: none }
 header a:hover, header a[aria-current]:not(.brand), .actions a:not(.button):hover { color: #80dfff }
 .brand { gap: .56rem; margin-right: auto; font-size: 1.28rem; letter-spacing: -.045em }
 .nav-download { border: 1px solid #ffffff60; border-radius: 10px; padding: .46rem .9rem }

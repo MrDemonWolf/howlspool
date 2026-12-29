@@ -1,0 +1,29 @@
+.hero { overflow: clip }
+.lead h1 { font-size: clamp(2.75rem, 5.65vw, 4.7rem); letter-spacing: -.047em }
+.lead small { display: block; margin-top: 1.3rem; font-size: .84rem; color: #b4cae5 }
+.proofs::before { background: radial-gradient(ellipse, #008dce55, transparent 70%) }
+.proofs .ticket { padding: .7rem .6rem 1rem; min-height: 0 }
+.proofs img { width: 100%; aspect-ratio: 384 / 290; object-fit: contain; background: white }
+.proofs img:not(.news), .proofs:has(:checked:not([value=news])) .news { display: none }
+.proofs:has([value=invoice]:checked) .invoice, .proofs:has([value=bulletin]:checked) .bulletin { display: block }
+.tour { display: grid; grid-template-columns: 4fr 5fr; gap: 7%; align-items: center; padding-block: clamp(3rem, 7vw, 6rem) }
+.tour h2 { font-size: clamp(2.2rem, 4.1vw, 3.55rem); letter-spacing: -.042em; text-wrap: balance; margin-block: .75rem 1.25rem }
+.tour p:not(.eyebrow), .start p { color: var(--muted); max-width: 43ch; margin-bottom: 1rem }
+.tour a { display: inline-block; font-weight: 650; padding-block: .6rem }
+.tour img { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 56px #0915331c }
+.start { display: flex; align-items: center; gap: 1.4rem; padding-block: 2.6rem; border-top: 2px dashed var(--line) }
+.start img { border-radius: 22% }
+.start h2 { font-size: 1.55rem }
+.start p { max-width: 52ch; margin: .4rem 0 0 }
+.start a { margin-left: auto }
+@media (max-width: 960px) {
+  .lead h1 { font-size: 5.7vw }
+  .tour { gap: 4% }
+}
+@media (max-width: 780px) {
+  .lead h1 { font-size: clamp(2.35rem, 10.6vw, 4rem) }
+  .tour { grid-template-columns: 1fr; gap: 1.5rem }
+  .tour h2, .tour p:not(.eyebrow) { max-width: none }
+  .start { flex-direction: column; text-align: center }
+  .start a { margin: 0 }
+}

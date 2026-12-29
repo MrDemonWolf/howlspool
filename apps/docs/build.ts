@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 const here = import.meta.dir;
 const root = resolve(here, "../..");
 const out = resolve(here, "dist");
+const site = resolve(out, "site");
+const guides = resolve(site, "docs");
 const pages = [
   ["getting-started", "Printer setup", "Load the roll, connect CorePrint and try four fonts."],
   ["printer", "Bluetooth test", "See the exact messages that produced one clear print."],
@@ -41,18 +43,24 @@ for (const file of [...samples, "logo.svg", "NOTICE.txt"]) {
   files.push(path);
 }
 writeFileSync(resolve(out, "HowlSpool-Artwork.zip"), archive(resolve(root, "assets"), artwork));
+mkdirSync(resolve(guides, "assets"), { recursive: true });
+mkdirSync(resolve(guides, "fonts"), { recursive: true });
+copyFileSync(resolve(here, "website.html"), resolve(site, "index.html"));
+copyFileSync(resolve(here, "website.css"), resolve(site, "website.css"));
 
 const arrow = '<span aria-hidden="true">→</span>';
 const partial = (name: string) => readFileSync(resolve(here, name + ".html"), "utf8");
 
-function render(slug: string, title: string, body: string) {
+function render(slug: string, title: string, body: string, destination = out) {
+  const hosted = destination === guides;
+  const description = pages.find(([id]) => id === slug)?.[2] ?? "HowlSpool setup, templates and print samples for the CTP500TL.";
   const current = (key: string) => slug === key ? ' aria-current="page"' : "";
   const html = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
+  ${hosted ? `<meta name="description" content="${Bun.escapeHTML(description)}">` : '<meta name="robots" content="noindex">'}
   <title>${title} · HowlSpool</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="styles.css">
@@ -60,8 +68,8 @@ function render(slug: string, title: string, body: string) {
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header><nav class="wrap" aria-label="Main">
-  <a class="brand" href="index.html"${current("index")}><img src="assets/logo.svg" alt="" width="36" height="36">HowlSpool</a>
-  <a class="guide-link" href="index.html#guides">Guides</a>
+  <a class="brand" href="${hosted ? "../" : "index.html"}"${hosted ? "" : current("index")}><img src="assets/logo.svg" alt="" width="36" height="36">HowlSpool</a>
+  <a class="guide-link" href="index.html#guides"${hosted ? current("index") : ""}>Guides</a>
   <a href="getting-started.html"${current("getting-started")}>Setup</a>
   <a href="research.html"${current("research")}>Research</a>
   <a class="nav-download" href="download.html"${current("download")}>Downloads <span aria-hidden="true">↓</span></a>
@@ -69,13 +77,15 @@ function render(slug: string, title: string, body: string) {
 <main id="main" tabindex="-1">${body}</main>
 <footer class="wrap"><span>HowlSpool by <a href="https://www.mrdemonwolf.com/">MrDemonWolf, Inc.</a></span><a href="LICENSE.txt">MIT license</a><a href="assets/NOTICE.txt">Brand artwork</a><a href="#main">Back to top ↑</a></footer>
 </body></html>`;
-  writeFileSync(resolve(out, slug + ".html"), html);
+  writeFileSync(resolve(destination, slug + ".html"), html);
 }
 
 const guideLinks = pages.map(([slug, title, description], i) =>
   `<a href="${slug}.html"><span class="number">0${i + 1}</span><span><strong>${title}</strong>${description}</span>${arrow}</a>`
 ).join("");
-render("index", "Printer guide", partial("home").replace("<!-- guides -->", guideLinks));
+const home = partial("home").replace("<!-- guides -->", guideLinks);
+render("index", "Printer guide", home);
+render("index", "Printer guide", home, guides);
 
 // Keep native column headers for readers, and repeat their labels when rows stack on phones.
 function responsiveTable(table: string) {
@@ -102,19 +112,21 @@ for (const [i, [slug, title]] of pages.entries()) {
     ? `<a aria-current="page" href="${id}.html">${label}</a><div class="sections">${sections}</div>`
     : `<a href="${id}.html">${label}</a>`).join("");
   const [next, nextTitle] = pages[i + 1] ?? ["download", "Downloads"];
-  render(slug, title, `<div class="wrap reader">
+  const article = `<div class="wrap reader">
     <nav class="sidebar" aria-label="Guides"><a class="eyebrow" href="index.html#guides">All guides</a>${sidebar}</nav>
     <article><div class="eyebrow">Guide 0${i+1} / 0${pages.length}</div>${content}
-    <a class="next" href="${next}.html">Next · ${nextTitle} ${arrow}</a></article></div>`);
+    <a class="next" href="${next}.html">Next · ${nextTitle} ${arrow}</a></article></div>`;
+  render(slug, title, article);
+  render(slug, title, article, guides);
 }
 
 function renderDownloads(offline: boolean) {
   const guide = offline ? "You’re reading the offline edition." :
     '<a class="button" href="HowlSpool-Guide.zip" download>Download guide <span aria-hidden="true">↓</span></a>';
-  // Local files have separate browser origins. Embed these fixed downloads so file:// saves work.
-  // shortcut: only for the local guide, use normal same-origin links before hosting or adding a DMG.
-  const html = partial("downloads").replace("<!-- offline -->", guide)
-    .replace(/href="((?:assets\/)?([\w.-]+\.(png|zip)))" download/g, (_, path, name, ext) => {
+  const downloads = partial("downloads").replace("<!-- offline -->", guide);
+  if (!offline) render("download", "Downloads", downloads, guides);
+  // Local files have separate browser origins. Embed the downloads only for file:// saves.
+  const html = downloads.replace(/href="((?:assets\/)?([\w.-]+\.(png|zip)))" download/g, (_, path, name, ext) => {
       const data = readFileSync(resolve(out, path)).toString("base64");
       return `href="data:${ext === "png" ? "image/png" : "application/zip"};base64,${data}" download="${name}"`;
     });
@@ -126,4 +138,7 @@ writeFileSync(resolve(out, "HowlSpool-Guide.zip"), archive(out, [
   "index.html", "download.html", ...pages.map(([id]) => id + ".html"), ...files,
 ]));
 renderDownloads(false);
+for (const file of [...files, "HowlSpool-Guide.zip", "HowlSpool-Artwork.zip"]) {
+  copyFileSync(resolve(out, file), resolve(guides, file));
+}
 console.log("Open apps/docs/dist/index.html");

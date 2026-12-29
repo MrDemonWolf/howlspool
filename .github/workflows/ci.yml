@@ -47,6 +47,27 @@ jobs:
             apps/docs/dist/HowlSpool-Artwork.zip
           if-no-files-found: error
           retention-days: 14
+      - name: Stage the public website and guides
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'MrDemonWolf/howlspool'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/docs/dist/site
+
+  pages:
+    name: Publish website and guides
+    needs: [docs, mac]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'MrDemonWolf/howlspool'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   mac:
     name: macOS build and tests

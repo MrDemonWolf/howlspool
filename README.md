@@ -4,6 +4,8 @@ HowlSpool is a Mac app for designing short prints for the Core
 Innovations CTP500TL. Choose installed Mac fonts and
 review the same monochrome pixels the app will send to the printer.
 
+[Website](https://mrdemonwolf.github.io/howlspool/) · [Printer guides](https://mrdemonwolf.github.io/howlspool/docs/) · [Print samples](https://mrdemonwolf.github.io/howlspool/docs/download.html)
+
 ![News brief editor with three newspaper styles and a live thermal-paper preview](assets/ui-news.png)
 
 ## Features
@@ -28,12 +30,19 @@ review the same monochrome pixels the app will send to the printer.
 
 ## Getting Started
 
-Launch the local app with Xcode 27.3 and the MrDemonWolf Developer ID
-identity installed on this Mac.
+HowlSpool is available as source code. To try a local build on an
+Apple silicon Mac with Xcode 27.3, run these commands from the repository
+root. They use ad hoc signing and a separate bundle ID for local testing.
 
 ```bash
-./script/build_and_run.sh
+xcodebuild -project apps/native/HowlSpool.xcodeproj -scheme HowlSpool \
+  -configuration Release -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath DerivedData/Local CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+  HOWLSPOOL_APP_BUNDLE_ID=com.mrdemonwolf.howlspool.local build
+open DerivedData/Local/Build/Products/Release/HowlSpool.app
 ```
+
+On the MrDemonWolf signing Mac, use `./script/build_and_run.sh` instead.
 
 In HowlSpool, open **Printer Setup**, scan, select your CTP500TL and
 choose **Check Connection** without using paper. Then review the test
@@ -45,7 +54,7 @@ To explore the guides offline on a Mac with Bun installed, follow these steps.
 2. Open `apps/docs/dist/index.html` and select a typeface.
 3. Choose **Downloads** for the guide ZIP, artwork or individual samples.
 
-Build the local ZIP with `./script/build_and_run.sh package`. It lives at
+On the signing Mac, build the local ZIP with `./script/build_and_run.sh package`. It lives at
 `DerivedData/HowlSpool-Local.zip` and is for local testing. See the
 [Mac distribution review](docs/distribution.md) before preparing a public build.
 
@@ -98,7 +107,7 @@ set up the bundled public Client ID before building the ZIP. [Build setup](docs/
 
 ### Development Scripts
 
-- `bun run build` generates `apps/docs/dist/` from `docs/` and `assets/`.
+- `bun run build` generates the local guides in `apps/docs/dist/` and the public site in `apps/docs/dist/site/`.
 - `bun run test` rebuilds the guides and runs the offline checks.
 - `bun run check:headers` checks Swift file headers against Git history.
 - `./script/build_and_run.sh test` runs the native tests in an isolated local test app.
@@ -112,6 +121,9 @@ CI verifies the ad hoc app and ZIP on the runner, then discards them.
 Main and manual runs attach **HowlSpool-guides** with the offline guide
 and artwork for 14 days. For local printer tests on the signing Mac,
 use the signed local ZIP.
+
+After both jobs pass on a push to `main`, GitHub Pages publishes only
+`apps/docs/dist/site/`. Pull requests and manual cache tests skip deployment.
 
 ### Build caches
 
