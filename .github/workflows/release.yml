@@ -25,7 +25,7 @@ concurrency:
 jobs:
   preflight:
     name: Verify the release candidate
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - name: Require a reviewed tag or a main check, and passing CI
@@ -73,7 +73,7 @@ jobs:
     needs: preflight
     if: inputs.mode == 'notarize-and-draft'
     environment: release
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 50
     permissions:
       contents: write

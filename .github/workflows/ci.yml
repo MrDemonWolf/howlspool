@@ -71,7 +71,7 @@ jobs:
 
   mac:
     name: macOS build and tests
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 20
     env:
       XCODE_XCCONFIG_FILE: ${{ github.workspace }}/.github/ci.xcconfig
@@ -108,9 +108,10 @@ jobs:
             exit 1
           fi
           xcodebuild -project apps/native/HowlSpool.xcodeproj -scheme HowlSpool \
-            -configuration Release -destination 'platform=macOS,arch=arm64' \
+            -configuration Release -destination 'generic/platform=macOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             -derivedDataPath DerivedData/CI -quiet CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             PRODUCT_BUNDLE_IDENTIFIER=com.mrdemonwolf.howlspool.ci HOWLSPOOL_TWITCH_CLIENT_ID="$TWITCH_CLIENT_ID" build
+          test "$(lipo -archs DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/MacOS/HowlSpool)" = arm64
           bundled_id="$(plutil -extract TwitchClientID raw -o - DerivedData/CI/Build/Products/Release/HowlSpool.app/Contents/Info.plist)"
           if [[ "$bundled_id" != "$TWITCH_CLIENT_ID" ]]; then
             echo "::error::The Twitch Client ID in the app bundle does not match the build configuration."

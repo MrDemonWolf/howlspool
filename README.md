@@ -116,8 +116,11 @@ set up the bundled public Client ID before building the ZIP. [Build setup](docs/
 ### CI and guide downloads
 
 [GitHub Actions](https://github.com/MrDemonWolf/howlspool/actions/workflows/ci.yml)
-checks the guides on Linux. CI and the release workflow use the same
-Apple silicon `macos-26` runner image and its default Xcode.
+checks the guides on Linux. GitHub’s Apple silicon runner pool has
+experienced capacity timeouts, so hosted Swift tests run on
+`macos-26-intel`. Both workflows cross-compile the app for Apple silicon
+and check that the executable contains only `arm64`. Run
+`./script/build_and_run.sh test` on Apple silicon for native coverage.
 CI verifies the ad hoc app and ZIP on the runner, then discards them.
 Main and manual runs attach **HowlSpool-guides** with the offline guide
 and artwork for 14 days. For local printer tests on the signing Mac,
