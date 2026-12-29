@@ -105,15 +105,6 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent \
             DerivedData/CI/Build/Products/Release/HowlSpool.app DerivedData/CI/HowlSpool-CI.zip
           unzip -tq DerivedData/CI/HowlSpool-CI.zip
-      - name: Attach macOS QA build
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: HowlSpool-macOS-QA
-          path: DerivedData/CI/HowlSpool-CI.zip
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 14
       - name: Save Xcode compiler cache
         if: github.ref == 'refs/heads/main' && !inputs.cold_build && steps.compiler.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

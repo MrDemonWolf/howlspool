@@ -104,19 +104,14 @@ set up the bundled public Client ID before building the ZIP. [Build setup](docs/
 - `./script/build_and_run.sh test` runs the native tests in an isolated local test app.
 - `./script/build_and_run.sh package` creates a Developer ID signed local ZIP.
 
-### CI and QA downloads
+### CI and guide downloads
 
 [GitHub Actions](https://github.com/MrDemonWolf/howlspool/actions/workflows/ci.yml)
-checks the guides on Linux and builds and tests the Mac
-app on Apple silicon. Main and manual runs attach the offline guide,
-artwork and an ad-hoc Mac QA ZIP to the workflow run. The local
-`package` command uses the MrDemonWolf, Inc. Developer ID. CI does
-not submit to Apple, notarize, publish releases or deploy the guide.
-
-With repository access, open a successful main run and look under
-**Artifacts** for **HowlSpool-guides** and **HowlSpool-macOS-QA**.
-The downloads expire after 14 days. For local printer tests on the
-signing Mac, use the signed local ZIP.
+checks the guides on Linux and builds and tests the Mac app on Apple silicon.
+CI verifies the ad hoc app and ZIP on the runner, then discards them.
+Main and manual runs attach **HowlSpool-guides** with the offline guide
+and artwork for 14 days. For local printer tests on the signing Mac,
+use the signed local ZIP.
 
 ### Build caches
 

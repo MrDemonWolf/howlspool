@@ -33,7 +33,7 @@ HowlSpool listens for Twitch events on the Mac. You can design and test a ticket
 
 3. Run `./script/build_and_run.sh package`. The ZIP at `DerivedData/HowlSpool-Local.zip` includes the ID. Recipients can go directly to **Connect with Twitch** and approve access to their own account in the browser.
 
-Private GitHub QA builds require the public Client ID in the repository variable `HOWLSPOOL_TWITCH_CLIENT_ID`. Main and manual runs stop before packaging if the value is missing, malformed or differs from the bundled ID. Pull request builds leave the ID blank and use the manual field. [GitHub Actions variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables)
+GitHub QA builds require the public Client ID in the repository variable `HOWLSPOOL_TWITCH_CLIENT_ID`. Main and manual runs stop before packaging if the value is missing, malformed or differs from the bundled ID. Pull request builds leave the ID blank and use the manual field. [GitHub Actions variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables)
 
 ## Event map
 

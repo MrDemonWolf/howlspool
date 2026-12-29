@@ -41,7 +41,7 @@ The [public Twitch client](twitch.md#bundle-the-public-client-id) is registered.
 
 ## Download and release gate
 
-The workspace offers a signed local ZIP from `./script/build_and_run.sh package`. GitHub Actions tests the app and builds guide, artwork and ad-hoc QA ZIPs. Those private workflow downloads are for testing. The docs Downloads page offers the offline guide, icon kit and print samples.
+The workspace offers a signed local ZIP from `./script/build_and_run.sh package`. GitHub Actions tests the app and verifies an ad hoc QA ZIP on the runner. Only the guide and artwork are available as CI downloads. The docs Downloads page offers the offline guide, icon kit and print samples.
 
 Read the [Mac distribution review](distribution.md) before choosing a channel. The recommended first submission is a standalone editor and Bluetooth printer app. Keep the full Twitch integration in private testing until its data handling and paper use are resolved. The current development build still includes Twitch.
 
