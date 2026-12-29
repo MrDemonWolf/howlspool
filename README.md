@@ -4,7 +4,7 @@ HowlSpool is a Mac app for designing short prints for the Core
 Innovations CTP500TL. Choose installed Mac fonts and
 review the same monochrome pixels the app will send to the printer.
 
-[Website](https://mrdemonwolf.github.io/howlspool/) · [Printer guides](https://mrdemonwolf.github.io/howlspool/docs/) · [Print samples](https://mrdemonwolf.github.io/howlspool/docs/download.html)
+[Website](https://mrdemonwolf.github.io/howlspool/) · [Changelog](CHANGELOG.md) · [Printer guides](https://mrdemonwolf.github.io/howlspool/docs/) · [Print samples](https://mrdemonwolf.github.io/howlspool/docs/download.html)
 
 ![News brief editor with three newspaper styles and a live thermal-paper preview](assets/ui-news.png)
 

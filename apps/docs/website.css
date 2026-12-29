@@ -1,9 +1,9 @@
 /* A paper preview built from the Mac renderer's original, unscaled source files. */
 .intro, .editor { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 5vw, 5rem) }
 .intro { padding-block: clamp(3rem, 5.8vw, 5rem) }
-.lead h1 { font-size: clamp(2.3rem, 5.3vw, 4.45rem); line-height: 1.08; letter-spacing: -.04em }
+.lead h1 { font-size: clamp(2.3rem, 5vw, 4.2rem); line-height: 1.08; letter-spacing: -.04em }
 .lead > p:first-of-type { margin-top: 1.4rem; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--copy); line-height: 1.65; max-width: 46ch }
-.actions, .requirements, .quiet, .titlebar, .measure { display: flex; align-items: center }
+.actions, .requirements, .quiet, .measure { display: flex; align-items: center }
 .actions { margin-top: 1.8rem; gap: .35rem 1.1rem; flex-wrap: wrap }
 .actions .button { min-height: 3.5rem; font-size: 1.05rem; padding-inline: 1.45rem }
 .quiet { color: var(--copy); gap: .45rem; min-height: 2.75rem; font-size: .955rem; text-decoration: none }
@@ -11,21 +11,38 @@
 .requirements { gap: .42rem; color: var(--muted); font-size: .875rem; margin-top: 1rem }
 .requirements svg { color: var(--link); stroke-width: 2.3 }
 .preview { width: min(100%, 31rem); margin-inline: auto; min-width: 0 }
-.window { background: var(--card); border: 1px solid var(--line); border-radius: 1.1rem; overflow: hidden }
-.titlebar { position: relative; justify-content: center; min-height: 3.05rem; gap: .5rem; border-bottom: 1px solid var(--line); font-weight: 675; font-size: .91rem }
-.titlebar i { position: absolute; left: 1.1rem; width: .62rem; height: .62rem; border-radius: 50%; background: #ff6059; box-shadow: 1.05rem 0 #ffbd44, 2.1rem 0 #28c840 }
-.window .switcher { margin-block: .95rem }
-.window .stage { border-block: 1px solid var(--line); aspect-ratio: 1.82 }
-.window .strip { width: 61%; padding-top: .3rem }
+.version { display: inline-block; margin-top: 1rem; font-weight: 570 }
+.window .stage { background: none; position: relative; aspect-ratio: 1.25; align-items: start; padding-top: 15% }
+.slot { position: absolute; inset: 0 7% auto; height: 29%; border-radius: 12% 12% 5% 5% / 44% 44% 22% 22%; background: linear-gradient(#48cafa, var(--cyan) 28%, #0075a5); border-bottom: .35rem solid #00567f }
+.slot::before, .slot::after { content: ""; position: absolute; border-radius: 2rem }
+.slot::before { inset: 22% 44% auto; height: 7%; background: white }
+.slot::after { inset: 52% 6% 18%; background: #061123 }
+.window .strip { width: 68%; padding-top: .4rem }
+.window .strip::before { content: ""; position: absolute; inset: 0 0 auto; height: 8%; z-index: 1; background: linear-gradient(#09153338, transparent) }
+.window .switcher { margin-top: .5rem }
 .strip img { width: 100% }
-.measure { gap: .45rem; color: var(--muted); padding: .78rem 1.05rem; font-size: .84rem }
-.measure span:first-of-type { margin-right: auto }
+.measure { justify-content: center; gap: .45rem; color: var(--muted); padding: .78rem 1.05rem; font-size: .84rem }
+.measure span:first-of-type { margin-right: .3rem }
 .measure span:not(:first-of-type) { font: .8rem var(--mono) }
 .invoice, .bulletin, .review,
 .window:has(:checked:not([value=news])) .news, .screens:has([value=review]:checked) .format { display: none }
 .window:has([value=invoice]:checked) .invoice, .window:has([value=bulletin]:checked) .bulletin,
 .screens:has([value=review]:checked) .review { display: block }
-#features { background: var(--surface) }
+#features, .tickets { background: var(--surface) }
+@media (min-width: 48.01rem) {
+  #editor .screens { grid-column: 1; grid-row: 1 }
+}
+.walkthrough { display: grid; grid-template-columns: 4fr 5fr; gap: 9%; padding-block: clamp(3rem, 7vw, 6rem) }
+.walkthrough p { color: var(--copy); margin: .65rem 0 1.2rem; max-width: 43ch; font-size: 1.075rem }
+.walkthrough ol { margin: 0; padding-left: 2rem }
+.walkthrough li { padding-left: .6rem }
+.walkthrough li::marker { color: var(--link); font-weight: 700 }
+.walkthrough li + li { border-top: 1px dashed var(--line); padding-top: 1.3rem }
+.walkthrough li:last-child p { margin-bottom: 0 }
+.walkthrough h3 a { color: var(--ink); text-decoration-color: var(--line) }
+.walkthrough h3 a:hover { color: var(--link) }
+.tickets img { border-radius: .9rem }
+.faq h2 { margin-bottom: 1.25rem }
 .editor, .faq, .start { padding-block: clamp(3rem, 6vw, 5.5rem) }
 h2 { font-size: clamp(2rem, 3.45vw, 2.85rem); line-height: 1.12 }
 .editor p { color: var(--copy); max-width: 44ch; margin-top: 1.25rem; font-size: 1.075rem; line-height: 1.7 }
@@ -57,7 +74,7 @@ details p { padding-bottom: 1.25rem; color: var(--copy); font-size: 1.05rem }
   .preview { text-align: left }
 }
 @media (max-width: 48rem) {
-  .editor, .faq { grid-template-columns: minmax(0,1fr); max-width: 34rem; gap: 1.5rem }
+  .editor, .faq, .walkthrough { grid-template-columns: minmax(0,1fr); max-width: 34rem; gap: 1.5rem }
   .intro { padding-block: 2.25rem; gap: 1.45rem }
 }
 @media (max-width: 40rem) {
@@ -66,11 +83,7 @@ details p { padding-bottom: 1.25rem; color: var(--copy); font-size: 1.05rem }
   .actions { margin-top: 1.15rem; flex-direction: column; align-items: stretch }
   .quiet { justify-content: center }
   .lead .requirements { margin-top: .3rem; font-size: .805rem }
-  .titlebar { min-height: 2.8rem }
-  .titlebar i { width: .49rem; height: .49rem; left: .85rem; box-shadow: .85rem 0 #ffbd44, 1.7rem 0 #28c840 }
   .window .switcher { margin-block: .55rem }
-  .window .stage { aspect-ratio: 1.55 }
-  .window .strip { width: 72% }
   .measure { padding: .7rem .85rem; font-size: .79rem }
   .measure span:not(:first-of-type) { font-size: .74rem }
   summary { font-size: 1.05rem }

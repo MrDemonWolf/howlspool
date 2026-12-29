@@ -20,7 +20,9 @@ const projectNotes = [
   ["plan", "Implementation plan", "Review milestones, tests and release requirements."],
   ["distribution", "Mac distribution", "Compare the Mac App Store, direct downloads and Homebrew."],
 ];
-const pages = [...printGuides, ...projectNotes];
+const pages = [...printGuides, ...projectNotes, ["changelog", "Changelog", "Upcoming changes and release notes for HowlSpool on Mac."]];
+const changelog = readFileSync(resolve(root, "CHANGELOG.md"), "utf8");
+const upcoming = changelog.match(/^## \[(\d+\.\d+\.\d+)\] - Unreleased$/m)?.[1];
 
 const samples = ["hello-world.png", "font-sampler.png", "template-news.png", "template-invoice.png",
   "news-front-page.png", "news-bulletin.png", "ui-news.png", "ui-review.png", "ui-twitch.png"];
@@ -91,6 +93,7 @@ function render(slug: string, title: string, body: string, destination = out) {
   <div id="nav-links">
     ${hosted ? `<a href="${landing ? "" : "../"}#features">Features</a><a href="${landing ? "" : "../"}#faq">FAQ</a>`
              : `<a href="getting-started.html"${current("getting-started")}>Setup</a><a href="templates.html"${current("templates")}>Templates</a>`}
+    <a href="${docs}changelog.html"${current("changelog")}>Changelog</a>
     <a href="${docs}index.html"${current("index")}>Docs</a>
   </div>
   <button class="search" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
@@ -105,7 +108,7 @@ function render(slug: string, title: string, body: string, destination = out) {
   <a class="button nav-button" href="${docs}download.html"${current("download")}>${hosted ? "Print samples" : "Downloads"}</a>
 </nav></header>
 <dialog aria-label="Search docs">
-  <div class="find">${searchIcon}<input type="search" placeholder="Search HowlSpool docs" aria-label="Search HowlSpool docs" autofocus>
+  <div class="find">${searchIcon}<input type="search" name="q" autocomplete="off" placeholder="Search HowlSpool docs…" aria-label="Search HowlSpool docs" autofocus>
     <button aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
   </div>
   <p role="status"></p>
@@ -130,6 +133,7 @@ function reader(slug: string, content: string, sections = "") {
       <div id="guide-list">
         ${link(["index", "HowlSpool docs"])}
         ${printGuides.map(link).join("")}
+        ${link(["changelog", "Changelog"])}
         ${link(["download", "Print samples"])}
         <strong>Project notes</strong>
         ${projectNotes.map(link).join("")}
@@ -139,7 +143,7 @@ function reader(slug: string, content: string, sections = "") {
   </div>`;
 }
 
-render("index", "HowlSpool · Pocket thermal printing for Mac", partial("website"), site);
+render("index", "HowlSpool · Pocket thermal printing for Mac", partial("website").replace("<!-- version -->", upcoming ? `Coming in ${upcoming}` : "Release notes"), site);
 const guideLinks = pages.filter(([slug]) => ["templates", "newspaper", "twitch", "printer"].includes(slug))
   .map(([slug, title, description]) => `<a href="${slug}.html"><strong>${title}</strong>${description}</a>`)
   .join("");
@@ -165,7 +169,7 @@ export const topics = [
   { href: "download.html", title: "Downloads", text: "Get the Hello World PNG, print samples, artwork, and offline guide ZIP." },
 ];
 for (const [i, [slug, title, description]] of pages.entries()) {
-  const text = readFileSync(resolve(root, "docs", slug + ".md"), "utf8");
+  const text = slug === "changelog" ? changelog : readFileSync(resolve(root, "docs", slug + ".md"), "utf8");
   const content = Bun.markdown.html(text, {
     headings: { ids: true }, noHtmlBlocks: true, noHtmlSpans: true,
   }).replace(/href="([a-z-]+)\.md([#"])/g, 'href="$1.html$2')

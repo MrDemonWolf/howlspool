@@ -8,7 +8,7 @@ import { topics } from "./build";
 const out = resolve(import.meta.dir, "dist");
 const read = (file: string) => readFileSync(resolve(out, file), "utf8");
 const unzip = (...args: string[]) => execFileSync("unzip", args, { cwd: out, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
-const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "distribution", "download"];
+const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "distribution", "changelog", "download"];
 
 test("the landing page shows the correct dot count for each print layout", () => {
   const home = read("site/index.html");
@@ -174,4 +174,19 @@ test("downloads distinguish the MIT code license from the brand notice", () => {
   const notice = unzip("-p", "HowlSpool-Artwork.zip", "NOTICE.txt");
   expect(notice).toContain("separate from the software's MIT license");
   expect(unzip("-p", "HowlSpool-Guide.zip", "assets/NOTICE.txt")).toBe(notice);
+});
+
+test("upcoming release notes match the Mac version and ship offline", () => {
+  const project = readFileSync(resolve(import.meta.dir, "../native/HowlSpool.xcodeproj/project.pbxproj"), "utf8");
+  const notes = read("site/docs/changelog.html");
+  const article = (html: string) => html.match(/<article>[\s\S]*?<\/article>/)![0];
+  expect(article(unzip("-p", "HowlSpool-Guide.zip", "changelog.html"))).toBe(article(notes));
+  const upcoming = notes.match(/\[([0-9.]+)\] - Unreleased/);
+  if (upcoming) {
+    expect(read("site/index.html")).toContain("Coming in " + upcoming[1]);
+    const versions = [...project.matchAll(/MARKETING_VERSION = ([^;]+);/g)].map(m => m[1]);
+    expect(new Set(versions)).toEqual(new Set([upcoming[1]]));
+  } else {
+    expect(read("site/index.html")).toContain("Release notes");
+  }
 });
