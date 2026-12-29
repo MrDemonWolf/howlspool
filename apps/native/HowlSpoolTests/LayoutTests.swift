@@ -354,8 +354,8 @@ struct LayoutTests {
         try #require(raster.image.height == raster.height)
         try #require(raster.rows.count == raster.height)
         try #require(raster.rows.allSatisfy { $0.count == 48 })
-        let expected = raster.rows.flatMap { row in
-            row.flatMap { byte in (0..<8).map { bit in UInt8((byte & (1 << bit)) == 0 ? 255 : 0) } }
+        let expected: [UInt8] = raster.rows.joined().flatMap { byte in
+            (0..<8).map { bit in (byte & (1 << bit)) == 0 ? 255 : 0 }
         }
         let displayed = try grayPixels(in: raster.image)
         #expect(displayed.contains(0))
