@@ -1,6 +1,8 @@
 name: macOS release
 
 on:
+  schedule:
+    - cron: "17 5 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -10,16 +12,19 @@ on:
         default: check
         required: true
       reviewed:
-        description: I reviewed docs/distribution.md for this tag and approve Apple notarization and a private draft
+        description: I reviewed the README release checklist for this tag and approve Apple notarization and a private draft
         type: boolean
         default: false
+
+env:
+  HOWLSPOOL_SPARKLE_PUBLIC_KEY: ${{ vars.HOWLSPOOL_SPARKLE_PUBLIC_KEY }}
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: howlspool-macos-release
+  group: howlspool-macos-release-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -31,13 +36,13 @@ jobs:
       - name: Require a reviewed tag or a main check, and passing CI
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ inputs.mode || 'check' }}
           REVIEWED: ${{ inputs.reviewed }}
         run: |
           if [[ "$MODE" == check && "$GITHUB_REF" == refs/heads/main ]]; then
             echo "Checking main without Apple credentials."
-          elif [[ "$MODE" != notarize-and-draft || "$REVIEWED" != true || ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Check main, or select an existing vX.Y.Z tag and confirm the release review."
+          elif [[ "$MODE" != notarize-and-draft || "$REVIEWED" != true || ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+)?$ ]]; then
+            echo "::error::Check main, or select an existing vX.Y.Z or vX.Y.Z-nightly.N tag and confirm the release review."
             exit 1
           fi
           if [[ "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" != "$GITHUB_SHA" ]]; then
@@ -58,7 +63,7 @@ jobs:
         run: |
           version="$(plutil -convert json -o - apps/native/HowlSpool.xcodeproj/project.pbxproj |
             jq -er '.objects[] | select(.name == "Release") | .buildSettings.MARKETING_VERSION // empty')"
-          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+          if [[ "v$version" != "${GITHUB_REF_NAME%%-nightly.*}" ]]; then
             echo "::error::The Xcode release version and tag must match."
             exit 1
           fi
@@ -97,6 +102,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Require the update keys before Apple submission
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          : "${SPARKLE_PRIVATE_KEY:?Missing Sparkle signing key}"
+          [[ "$HOWLSPOOL_SPARKLE_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]]
+
       - name: Prepare disposable signing keychain
         env:
           CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
@@ -131,6 +143,12 @@ jobs:
           HOWLSPOOL_NOTARY_KEYCHAIN: ${{ runner.temp }}/HowlSpool.keychain-db
         run: ./script/release.sh notarize
 
+      - name: Sign the stapled update and verify the feed
+        env:
+          DIST: ${{ steps.package.outputs.directory }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: ./script/appcast.sh
+
       - name: Remove temporary Apple credentials
         if: always()
         run: |
@@ -151,5 +169,7 @@ jobs:
           fi
           cd "${DIST:?Missing verified release directory}"
           shasum -a 256 -c HowlSpool-*.dmg.sha256
-          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
-            --title "HowlSpool $GITHUB_REF_NAME" HowlSpool-*.dmg HowlSpool-*.dmg.sha256
+          prerelease=false
+          if [[ "$GITHUB_REF_NAME" == *-nightly.* ]]; then prerelease=true; fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease="$prerelease" --generate-notes \
+            --title "HowlSpool $GITHUB_REF_NAME" HowlSpool-*.dmg HowlSpool-*.dmg.sha256 appcast*.xml

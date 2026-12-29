@@ -8,7 +8,17 @@ import { topics } from "./build";
 const out = resolve(import.meta.dir, "dist");
 const read = (file: string) => readFileSync(resolve(out, file), "utf8");
 const unzip = (...args: string[]) => execFileSync("unzip", args, { cwd: out, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
-const pages = ["index", "getting-started", "printer", "research", "architecture", "templates", "newspaper", "twitch", "plan", "distribution", "changelog", "download"];
+test("project notes stay out of public and offline guides", () => {
+  const zip = unzip("-Z1", "HowlSpool-Guide.zip");
+  expect(read("site/docs/index.html")).not.toContain("Project notes");
+  for (const slug of ["printer", "research", "architecture", "plan", "distribution"]) {
+    expect(zip).not.toContain(slug + ".html");
+    expect(existsSync(resolve(out, "site/docs", slug + ".html"))).toBe(false);
+    expect(topics.some(topic => topic.href.split("#")[0] === slug + ".html")).toBe(false);
+  }
+});
+
+const pages = ["index", "getting-started", "templates", "newspaper", "twitch", "changelog", "download"];
 
 test("the landing page shows the correct dot count for each print layout", () => {
   const home = read("site/index.html");

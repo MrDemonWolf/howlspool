@@ -31,6 +31,6 @@ Choose **Sales Invoice** for itemized product sales or **Service Invoice** for w
 
 In **Format**, adjust the printed tone and padding independently of the font. [Printing controls](getting-started.md#adjust-the-strip) explain the differences between padding and extra paper.
 
-Keep a named copy with **Save Template**. If a layout exceeds the height limit, shorten the content or choose a smaller type size and review again. Both gallery examples were verified digitally. Legibility on the physical printer still needs a paper check. [Printer setup](getting-started.md) · [Implementation plan](plan.md)
+Keep a named copy with **Save Template**. If a layout exceeds the height limit, shorten the content or choose a smaller type size and review again. Both gallery examples were verified digitally. Legibility on the physical printer still needs a paper check. [Printer setup](getting-started.md)
 
 Source references reviewed on 19 December 2026.

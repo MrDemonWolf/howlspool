@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const here = import.meta.dir;
@@ -7,20 +7,16 @@ const root = resolve(here, "../..");
 const out = resolve(here, "dist");
 const site = resolve(out, "site");
 const guides = resolve(site, "docs");
+for (const slug of ["printer", "research", "architecture", "plan", "distribution"]) {
+  for (const dir of [out, guides]) rmSync(resolve(dir, slug + ".html"), { force: true });
+}
 const printGuides = [
   ["getting-started", "Printer setup", "Load the roll, check Bluetooth, and print a test strip."],
   ["templates", "Template gallery", "Pick a starting layout for a note, receipt, photo, or invoice."],
   ["newspaper", "Newspaper layouts", "Compare Classic, Front Page, and Bulletin on the same story."],
   ["twitch", "Twitch events", "Design a sample ticket and review the approval settings."],
 ];
-const projectNotes = [
-  ["printer", "Bluetooth field notes", "See what the printer reports and how a print travels over Bluetooth."],
-  ["research", "Research", "Compare the hardware, platforms, and existing tools."],
-  ["architecture", "App design", "Follow a template from the SwiftUI editor to the paper."],
-  ["plan", "Implementation plan", "Review milestones, tests and release requirements."],
-  ["distribution", "Mac distribution", "Compare the Mac App Store, direct downloads and Homebrew."],
-];
-const pages = [...printGuides, ...projectNotes, ["changelog", "Changelog", "Upcoming changes and release notes for HowlSpool on Mac."]];
+const pages = [...printGuides, ["changelog", "Changelog", "Upcoming changes and release notes for HowlSpool on Mac."]];
 const changelog = readFileSync(resolve(root, "CHANGELOG.md"), "utf8");
 const upcoming = changelog.match(/^## \[(\d+\.\d+\.\d+)\] - Unreleased$/m)?.[1];
 
@@ -135,8 +131,6 @@ function reader(slug: string, content: string, sections = "") {
         ${printGuides.map(link).join("")}
         ${link(["changelog", "Changelog"])}
         ${link(["download", "Print samples"])}
-        <strong>Project notes</strong>
-        ${projectNotes.map(link).join("")}
       </div>
     </nav>
     <article>${content}</article>
@@ -144,7 +138,7 @@ function reader(slug: string, content: string, sections = "") {
 }
 
 render("index", "HowlSpool · Pocket thermal printing for Mac", partial("website").replace("<!-- version -->", upcoming ? `Coming in ${upcoming}` : "Release notes"), site);
-const guideLinks = pages.filter(([slug]) => ["templates", "newspaper", "twitch", "printer"].includes(slug))
+const guideLinks = printGuides
   .map(([slug, title, description]) => `<a href="${slug}.html"><strong>${title}</strong>${description}</a>`)
   .join("");
 const home = reader("index", partial("home").replace("<!-- guides -->", guideLinks));

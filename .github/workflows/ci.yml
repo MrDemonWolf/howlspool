@@ -82,7 +82,7 @@ jobs:
       - name: Identify Xcode and the macOS SDK
         id: toolchain
         env:
-          APP_HASH: ${{ hashFiles('apps/native/HowlSpool/**/*.swift', 'apps/native/**/*.pbxproj', 'apps/native/**/*.xcconfig', '.github/ci.xcconfig') }}
+          APP_HASH: ${{ hashFiles('apps/native/HowlSpool/**/*.swift', 'apps/native/**/*.pbxproj', 'apps/native/**/Package.resolved', 'apps/native/**/*.entitlements', 'apps/native/**/*.plist', 'apps/native/**/*.xcconfig', '.github/ci.xcconfig') }}
         run: |
           xcode="$(xcodebuild -version)"
           echo "$xcode"

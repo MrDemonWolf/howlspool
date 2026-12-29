@@ -19,7 +19,7 @@ The [2025 quick start guide](https://manuals.plus/m/ca076ead508123df907158e581b4
 
 ## Print from HowlSpool on Mac
 
-Follow the [Mac build instructions](https://github.com/MrDemonWolf/howlspool#getting-started) to build HowlSpool locally with Xcode on Apple silicon. The local build uses its own preferences and requires no developer certificate. See the [release plan](plan.md#download-and-release-gate) for distribution status.
+Follow the [Mac build instructions](https://github.com/MrDemonWolf/howlspool#getting-started) to build HowlSpool locally with Xcode on Apple silicon. The local build uses its own preferences and requires no developer certificate.
 
 1. Open **Printer Setup** and choose **Scan for Printers**. When macOS prompts for Bluetooth access, allow HowlSpool if you want it to connect.
 2. Choose your CTP500TL. Stop CorePrint on other devices. Use **Check Connection** to request printer status without moving the paper.
@@ -70,7 +70,7 @@ A paired Bluetooth device can appear idle in System Settings. The successful tes
 
 **Blinking green** means pairing mode. HowlSpool remembers your selection, connects on demand and releases the link after the job. Leave the printer on and use **Printer Setup → Check Connection** first. If the check succeeds, no manual button press is needed to connect. If the indicator goes completely dark, check power and charge.
 
-**Missing final status** means the Mac did not get confirmation. One such job printed correctly on this CTP500TL. Inspect the strip before choosing **I Checked the Paper**. If it looks complete, there is no need to print it again. A reminder can reappear when you reopen HowlSpool after an interrupted print. A connection check uses no paper and cannot tell you whether an earlier job printed. See the [Mac test record](printer.md).
+**Missing final status** means the Mac did not get confirmation. One such job printed correctly on this CTP500TL. Inspect the strip before choosing **I Checked the Paper**. If it looks complete, there is no need to print it again. A reminder can reappear when you reopen HowlSpool after an interrupted print. A connection check uses no paper and cannot tell you whether an earlier job printed.
 
 ## Troubleshooting
 

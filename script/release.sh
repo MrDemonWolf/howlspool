@@ -18,6 +18,11 @@ if [[ -z "$client" && -z "${GITHUB_ACTIONS:-}" && -f apps/native/HowlSpool/Confi
 fi
 [[ "$client" =~ ^[A-Za-z0-9]{1,80}$ ]] || fail "Set the public HOWLSPOOL_TWITCH_CLIENT_ID."
 
+public_key="${HOWLSPOOL_SPARKLE_PUBLIC_KEY:-}"
+if [[ -n "$public_key" || "$mode" == notarize ]]; then
+  [[ "$public_key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || fail "Set the HowlSpool Sparkle public key."
+fi
+build_number="$(date -u +%s)"
 mkdir -p DerivedData
 work="$(mktemp -d "$PWD/DerivedData/Release.XXXXXX")"
 archive="$work/HowlSpool.xcarchive"
@@ -30,6 +35,7 @@ fi
 xcodebuild -project apps/native/HowlSpool.xcodeproj -scheme HowlSpool \
   -configuration Release -destination 'generic/platform=macOS' -quiet \
   -derivedDataPath "$work/build" -archivePath "$archive" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+  CURRENT_PROJECT_VERSION="$build_number" HOWLSPOOL_SPARKLE_PUBLIC_KEY="$public_key" \
   COMPILER_INDEX_STORE_ENABLE=NO HOWLSPOOL_TWITCH_CLIENT_ID="$client" "${signing[@]}" archive
 if [[ "$mode" != check ]]; then
   xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/export" \
@@ -55,9 +61,14 @@ verify_app() {
   plutil -extract NSBluetoothAlwaysUsageDescription raw -o - "$info" | grep -i printer >/dev/null ||
     fail "Missing Bluetooth printer explanation."
   [[ -s "$bundle/Contents/Resources/HowlSpool.icns" ]] || fail "Missing app icon."
+  [[ -x "$bundle/Contents/Frameworks/Sparkle.framework/Sparkle" ]] || fail "Missing Sparkle."
+  [[ "$(plutil -extract SUPublicEDKey raw -o - "$info")" == "$public_key" ]] || fail "Wrong update key."
+  [[ "$(plutil -extract CFBundleVersion raw -o - "$info")" == "$build_number" ]] || fail "Wrong build."
   codesign -d --entitlements - --xml "$bundle" 2>/dev/null | plutil -convert json -o - - |
     jq -e '. == {"com.apple.security.app-sandbox":true,"com.apple.security.device.bluetooth":true,
-      "com.apple.security.files.user-selected.read-only":true,"com.apple.security.network.client":true}' >/dev/null ||
+      "com.apple.security.files.user-selected.read-only":true,"com.apple.security.network.client":true,
+      "com.apple.security.temporary-exception.mach-lookup.global-name":
+        ["com.mrdemonwolf.howlspool-spks","com.mrdemonwolf.howlspool-spki"]}' >/dev/null ||
     fail "Review the release entitlements."
   plutil -convert json -o - "$bundle/Contents/Resources/PrivacyInfo.xcprivacy" |
     jq -e '.NSPrivacyTracking == false and any(.NSPrivacyAccessedAPITypes[];
@@ -72,7 +83,7 @@ version="$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/In
 build="$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$build" =~ ^[1-9][0-9]*$ ]] || fail "Check the Xcode version and build number."
 echo "Verified HowlSpool $version ($build) for Apple silicon in $mode mode."
-if [[ "$mode" != check && -n "${GITHUB_ACTIONS:-}" && "${GITHUB_REF:-}" != "refs/tags/v$version" ]]; then
+if [[ "$mode" != check && -n "${GITHUB_ACTIONS:-}" && "${GITHUB_REF%%-nightly.*}" != "refs/tags/v$version" ]]; then
   fail "The release tag must match v$version."
 fi
 

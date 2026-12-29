@@ -20,7 +20,7 @@ HowlSpool listens for Twitch events on the Mac. You can design and test a ticket
 2. Choose **Copy Code** and **Open twitch.tv/activate**. Confirm the code and approve your broadcaster account in the browser. You can cancel while HowlSpool waits, or request a new code after the old one expires.
 3. After sign-in, enable the events you want in **Ticket**. Return to **Connection** and choose **Start Listening**. **Stop Listening** clears pending approvals and keeps your sign-in for next time. [App registration](https://dev.twitch.tv/docs/authentication/register-app/) · [Twitch device-code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/#device-code-grant-flow)
 
-**Unlink** removes credentials from this Mac. To withdraw the grant on Twitch, use **Manage Twitch Connections** and disconnect the application in [Twitch settings](https://www.twitch.tv/settings/connections). The local duplicate history is separate. [Release checklist](distribution.md#twitch-and-physical-prints)
+**Unlink** removes credentials from this Mac. To withdraw the grant on Twitch, use **Manage Twitch Connections** and disconnect the application in [Twitch settings](https://www.twitch.tv/settings/connections). The local duplicate history is separate.
 
 ### Bundle the public Client ID
 
@@ -77,7 +77,7 @@ Twitch documents [transport and token requirements](https://dev.twitch.tv/docs/a
 
 ## Paper and privacy limits
 
-Review [Twitch's distribution constraints](distribution.md#twitch-and-physical-prints) before a public release. Keep the paper with the broadcaster. Avoid offering physical rewards for Bits or points, and use synthetic events for testing. Do not assume a viewer's message can become a permanent printed record.
+Review Twitch terms before a public release. Keep the paper with the broadcaster. Avoid offering physical rewards for Bits or points, and use synthetic events for testing. Do not assume a viewer's message can become a permanent printed record.
 
 These limits apply to live Twitch intake. The manual sample preview remains available when intake is off.
 
@@ -87,4 +87,4 @@ These limits apply to live Twitch intake. The manual sample preview remains avai
 4. **Treat every name and message as untrusted.** Bound input bytes before parsing, normalize Unicode, remove unsafe controls and direction overrides, collapse whitespace and limit viewer messages to 80 grapheme clusters. The short raster limit still applies. Text stays literal and never loads remote images or URLs. Hide viewer names and messages by default.
 5. **Keep control on the Mac.** Preview the exact frozen raster. Approve, reject, pause, clear and stop must remain accessible. **Stop Listening** clears waiting Twitch jobs and stops intake. Use **Stop Sending** in the printer status bar to interrupt an active print. Already-buffered paper may still move. Disconnects, heat warnings, unknown state or a changed printer disarm automatic output. Require fresh review after recovery.
 
-[Mock and account checks](plan.md) precede any live print. A webhook would require a separate decision about offline intake, hosting, privacy, retention and cost.
+Mock and account checks precede any live print. A webhook would require a separate decision about offline intake, hosting, privacy, retention and cost.

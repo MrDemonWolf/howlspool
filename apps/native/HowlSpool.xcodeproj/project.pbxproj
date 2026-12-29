@@ -5,6 +5,10 @@
 	};
 	objectVersion = 77;
 	objects = {
+		AA0000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/sparkle-project/Sparkle"; requirement = {kind = exactVersion; version = 2.11.1; }; };
+		AA0000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = AA0000000000000000000001; productName = Sparkle; };
+		AA0000000000000000000003 = {isa = PBXBuildFile; productRef = AA0000000000000000000002; };
+		AA0000000000000000000004 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000003,); runOnlyForDeploymentPostprocessing = 0; };
 
 /* Begin PBXBuildFile section */
 		041E06D63230B387587C1F66 /* AssetLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4EFEA04F4EA06DA7D84E0C4 /* AssetLibraryTests.swift */; };
@@ -217,6 +221,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 65EDAC984C095104E2DD8C6C /* Build configuration list for PBXNativeTarget "HowlSpool" */;
 			buildPhases = (
+				AA0000000000000000000004,
 				CA4324FCCF6F388AC4938A14 /* Sources */,
 				B819644B8E890E547EB43C83 /* Resources */,
 			);
@@ -226,6 +231,7 @@
 			);
 			name = HowlSpool;
 			packageProductDependencies = (
+				AA0000000000000000000002,
 			);
 			productName = HowlSpool;
 			productReference = 44272B7F5889BEFB6EDAB533 /* HowlSpool.app */;
@@ -255,6 +261,7 @@
 /* Begin PBXProject section */
 		87CD08523B065CD4ACCDD8C0 /* Project object */ = {
 			isa = PBXProject;
+			packageReferences = (AA0000000000000000000001,);
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2730;

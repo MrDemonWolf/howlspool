@@ -4,5 +4,15 @@
 <dict>
     <key>TwitchClientID</key>
     <string>$(HOWLSPOOL_TWITCH_CLIENT_ID)</string>
+    <key>SUFeedURL</key>
+    <string>https://github.com/MrDemonWolf/howlspool/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>$(HOWLSPOOL_SPARKLE_PUBLIC_KEY)</string>
+    <key>SUEnableInstallerLauncherService</key>
+    <true/>
+    <key>SUVerifyUpdateBeforeExtraction</key>
+    <true/>
+    <key>SURequireSignedFeed</key>
+    <true/>
 </dict>
 </plist>

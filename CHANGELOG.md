@@ -4,6 +4,10 @@ HowlSpool is available as source code. The first public Mac installer is still i
 
 ## [1.0.0] - Unreleased
 
+### Mac updates
+
+- Check for stable updates from the HowlSpool menu in direct downloads. Opt into nightly builds to try changes earlier.
+
 ### Design a print
 
 - Start with a note, receipt, photo, newspaper, invoice, or custom layout. Each print type includes three starting layouts.

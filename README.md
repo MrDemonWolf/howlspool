@@ -12,7 +12,7 @@ review the same monochrome pixels the app will send to the printer.
 
 - **Printer Setup** checks the connection without using paper. Open
   **Printer Details** for signal strength, the last check and device
-  version when available. [Bluetooth field notes](docs/printer.md#printer-readouts)
+  version when available.
 - **New Print** starts with Note, Receipt and Photo. Expand **More Prints**
   for Newspaper, Invoice and Custom layouts.
 - **Print controls** include side and vertical padding, lighter or darker
@@ -59,8 +59,7 @@ unzipped offline edition. Search runs locally. The site follows your system
 appearance unless you choose light or dark in the navigation bar.
 
 On the signing Mac, build the local ZIP with `./script/build_and_run.sh package`. It lives at
-`DerivedData/HowlSpool-Local.zip` and is for local testing. See the
-[Mac distribution review](docs/distribution.md) before preparing a public build.
+`DerivedData/HowlSpool-Local.zip` and is for local testing.
 
 To give people a **Connect with Twitch** button without a Client ID field,
 set up the bundled public Client ID before building the ZIP. [Build setup](docs/twitch.md#bundle-the-public-client-id)
@@ -69,10 +68,7 @@ set up the bundled public Client ID before building the ZIP. [Build setup](docs/
 
 | Goal | Start here |
 | --- | --- |
-| Compare printers, platforms and tools | [Research](docs/research.md) |
-| Understand the native editor and queue | [App design](docs/architecture.md) |
 | Choose events and paper limits | [Twitch plan](docs/twitch.md) |
-| Review the next test and release criteria | [Implementation plan](docs/plan.md) |
 | Try a sample in CorePrint | [Hello World](assets/hello-world.png) or [font sampler](assets/font-sampler.png) |
 | Find a layout for your next strip | [Template gallery](docs/templates.md) |
 | Compare mastheads and story layouts | [Newspaper layouts](docs/newspaper.md) |
@@ -142,10 +138,35 @@ and mounts the disk image without Apple credentials. On the signing Mac,
 image and stops before notarization. Both need the
 [public Twitch client ID](docs/twitch.md#bundle-the-public-client-id).
 
-Read the [distribution checklist](docs/distribution.md#direct-download-workflow)
-before approving a version tag. Only **notarize-and-draft** can submit to
+Before approval, review Twitch permissions, privacy, artwork rights, Bluetooth
+access and real paper output on the tagged main commit. Test a clean install
+and an upgrade preserving templates, artwork and printer settings. Verify
+the draft checksum with `shasum -a 256 -c HowlSpool-*.sha256`. Only **notarize-and-draft** can submit to
 Apple and attach a verified installer to an unpublished GitHub draft.
 Publishing remains a separate decision.
+
+### Mac updates
+
+Direct builds with a HowlSpool signing key check stable releases by default.
+Choose **HowlSpool → Use Nightly Builds** to opt in, then **Check for Updates…**.
+Turning nightlies off waits for a newer stable build. Local builds without
+a public key hide these controls.
+
+- At 05:17 UTC the workflow checks main after CI passes by building
+  and mounting a local disk image. It uploads nothing and uses no signing secrets.
+- For distribution, use a reviewed `vX.Y.Z` or `vX.Y.Z-nightly.N` tag on
+  the tested main commit. Both require manual dispatch and protected
+  `release` approval. Each archive uses UTC epoch seconds as its build number.
+- Set the repository variable `HOWLSPOOL_SPARKLE_PUBLIC_KEY` and keep the
+  matching exported Sparkle seed in the protected environment secret
+  `SPARKLE_PRIVATE_KEY`. That environment also holds `DEVELOPER_ID_CERT_P12`,
+  `DEVELOPER_ID_CERT_PASSWORD`, `APPLE_ID` and `APPLE_APP_PASSWORD`.
+  Never reuse another app's key.
+- When approved for publication, mark the stable release containing
+  `appcast.xml` as latest. Publish a nightly as a prerelease only, then
+  copy its unchanged signed `appcast-nightly.xml` to the fixed `nightly`
+  prerelease. The feed points to the immutable versioned installer.
+  Check the download and update on a second Mac before announcing it.
 
 ### Build caches
 
@@ -188,13 +209,10 @@ affect those numbers.
 apps/docs/     Static guide, downloads and tests
 apps/native/   Xcode project, SwiftUI editor, Bluetooth transport and tests
 assets/        Logos, Icon Composer source, exports and print samples
-docs/          Research, field notes, decisions and phased plan
+docs/          Printer setup and printing guides
 package.json   Bun workspace and commands
 script/        Build, run, test and package the Mac app
 ```
-
-See the [architecture](docs/architecture.md) for responsibilities and
-the [plan](docs/plan.md) for remaining hardware and release checks.
 
 ## License
 
