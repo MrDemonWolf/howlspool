@@ -71,7 +71,7 @@ jobs:
 
   mac:
     name: macOS build and tests
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 20
     env:
       XCODE_XCCONFIG_FILE: ${{ github.workspace }}/.github/ci.xcconfig
