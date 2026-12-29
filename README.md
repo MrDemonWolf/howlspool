@@ -122,7 +122,7 @@ Main and manual runs attach **HowlSpool-guides** with the offline guide
 and artwork for 14 days. For local printer tests on the signing Mac,
 use the signed local ZIP.
 
-After both jobs pass on a push to `main`, GitHub Pages publishes only
+After the guide tests pass on a push to `main`, GitHub Pages publishes only
 `apps/docs/dist/site/`. Pull requests and manual cache tests skip deployment.
 
 ### Build caches
