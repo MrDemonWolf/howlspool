@@ -1,0 +1,155 @@
+name: macOS release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check main or submit a reviewed version tag to Apple and draft a release
+        type: choice
+        options: [check, notarize-and-draft]
+        default: check
+        required: true
+      reviewed:
+        description: I reviewed docs/distribution.md for this tag and approve Apple notarization and a private draft
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: howlspool-macos-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify the release candidate
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - name: Require a reviewed tag or a main check, and passing CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          REVIEWED: ${{ inputs.reviewed }}
+        run: |
+          if [[ "$MODE" == check && "$GITHUB_REF" == refs/heads/main ]]; then
+            echo "Checking main without Apple credentials."
+          elif [[ "$MODE" != notarize-and-draft || "$REVIEWED" != true || ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Check main, or select an existing vX.Y.Z tag and confirm the release review."
+            exit 1
+          fi
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::Release builds must use the current main commit."
+            exit 1
+          fi
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')"
+          if [[ "$runs" != success ]]; then
+            echo "::error::Wait for a successful CI push run on this commit."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Match the tag to the release version
+        if: inputs.mode == 'notarize-and-draft'
+        run: |
+          version="$(plutil -convert json -o - apps/native/HowlSpool.xcodeproj/project.pbxproj |
+            jq -er '.objects[] | select(.name == "Release") | .buildSettings.MARKETING_VERSION // empty')"
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::The Xcode release version and tag must match."
+            exit 1
+          fi
+
+      - name: Check the archive and disk image without Apple credentials
+        env:
+          HOWLSPOOL_TWITCH_CLIENT_ID: ${{ vars.HOWLSPOOL_TWITCH_CLIENT_ID }}
+        run: ./script/release.sh check
+
+  release:
+    name: Sign, notarize and prepare a draft
+    needs: preflight
+    if: inputs.mode == 'notarize-and-draft'
+    environment: release
+    runs-on: xcode-27
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    steps:
+      - name: Recheck the approved commit before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" != "$GITHUB_SHA" ||
+                "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::The tag or main moved while awaiting approval."
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::error::Review the existing release before retrying."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare disposable signing keychain
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          : "${CERT_P12:?Missing DEVELOPER_ID_CERT_P12}"
+          : "${CERT_PASSWORD:?Missing DEVELOPER_ID_CERT_PASSWORD}"
+          : "${APPLE_ID:?Missing APPLE_ID}"
+          : "${APPLE_APP_PASSWORD:?Missing APPLE_APP_PASSWORD}"
+          umask 077
+          cert="$RUNNER_TEMP/HowlSpool.p12"
+          keychain="$RUNNER_TEMP/HowlSpool.keychain-db"
+          trap 'rm -f "$cert"' EXIT
+          password="$(openssl rand -hex 32)"
+          printf '%s' "$CERT_P12" | base64 --decode > "$cert"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$cert" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          xcrun notarytool store-credentials HowlSpool --keychain "$keychain" \
+            --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
+            --team-id "$(plutil -extract teamID raw -o - script/ExportOptions.plist)"
+
+      - name: Sign, notarize and verify the stapled disk image
+        id: package
+        env:
+          HOWLSPOOL_TWITCH_CLIENT_ID: ${{ vars.HOWLSPOOL_TWITCH_CLIENT_ID }}
+          HOWLSPOOL_NOTARY_KEYCHAIN: ${{ runner.temp }}/HowlSpool.keychain-db
+        run: ./script/release.sh notarize
+
+      - name: Remove temporary Apple credentials
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/HowlSpool.p12"
+          keychain="$RUNNER_TEMP/HowlSpool.keychain-db"
+          if [[ -f "$keychain" ]]; then security delete-keychain "$keychain"; fi
+
+      # Public Actions artifacts would expose the installer before publication.
+      - name: Verify the checksum and create a draft without publishing
+        env:
+          DIST: ${{ steps.package.outputs.directory }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::The tag moved during the build."
+            exit 1
+          fi
+          cd "${DIST:?Missing verified release directory}"
+          shasum -a 256 -c HowlSpool-*.dmg.sha256
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
+            --title "HowlSpool $GITHUB_REF_NAME" HowlSpool-*.dmg HowlSpool-*.dmg.sha256

@@ -41,11 +41,13 @@ The [public Twitch client](twitch.md#bundle-the-public-client-id) is registered.
 
 ## Download and release gate
 
-The workspace offers a signed local ZIP from `./script/build_and_run.sh package`. GitHub Actions tests the app and verifies an ad hoc QA ZIP on the runner. Only the guide and artwork are available as CI downloads. The docs Downloads page offers the offline guide, icon kit and print samples.
+The workspace offers a signed local ZIP from `./script/build_and_run.sh package`. GitHub Actions tests the app and verifies an ad hoc QA ZIP on the runner. GitHub Pages hosts the [website](https://mrdemonwolf.github.io/howlspool/), [guides](https://mrdemonwolf.github.io/howlspool/docs/), artwork and print samples. CI does not upload app builds.
+
+The [direct download workflow](distribution.md#direct-download-workflow) checks a clean disk image. The local signing command stops before Apple submission. A tagged, reviewed build can go through notarization and into an unpublished draft after owner approval.
 
 Read the [Mac distribution review](distribution.md) before choosing a channel. The recommended first submission is a standalone editor and Bluetooth printer app. Keep the full Twitch integration in private testing until its data handling and paper use are resolved. The current development build still includes Twitch.
 
-Confirm each advertised architecture and macOS version. Verify Bluetooth permission and a paper test from the installed candidate. Only point the downloads page to a verified, approved Store listing or public artifact. The proposed domain is `howlspool.mrdemonwolf.dev`.
+Confirm each advertised architecture and macOS version. Verify Bluetooth permission and a paper test from the installed candidate. Only point the downloads page to a verified, approved Store listing or public artifact.
 
 ## Owner input when needed
 

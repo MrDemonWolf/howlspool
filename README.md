@@ -125,6 +125,20 @@ use the signed local ZIP.
 After the guide tests pass on a push to `main`, GitHub Pages publishes only
 `apps/docs/dist/site/`. Pull requests and manual cache tests skip deployment.
 
+### Mac releases
+
+The [macOS release workflow](https://github.com/MrDemonWolf/howlspool/actions/workflows/release.yml)
+defaults to **check** on `main`. It verifies a clean Apple silicon archive
+and mounts the disk image without Apple credentials. On the signing Mac,
+`./script/release.sh sign` exports the Developer ID app, signs the disk
+image and stops before notarization. Both need the
+[public Twitch client ID](docs/twitch.md#bundle-the-public-client-id).
+
+Read the [distribution checklist](docs/distribution.md#direct-download-workflow)
+before approving a version tag. Only **notarize-and-draft** can submit to
+Apple and attach a verified installer to an unpublished GitHub draft.
+Publishing remains a separate decision.
+
 ### Build caches
 
 CI reuses the Bun executable and Xcode compiler results. Every Mac run
