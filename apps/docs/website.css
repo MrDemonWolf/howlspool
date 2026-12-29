@@ -2,18 +2,16 @@
 .intro, .editor { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 5vw, 5rem) }
 .intro { padding-block: clamp(3rem, 5.8vw, 5rem) }
 .lead h1 { font-size: clamp(2.3rem, 5.3vw, 4.45rem); line-height: 1.08; letter-spacing: -.04em }
-.lead h1 span, .start h2 span { color: var(--link) }
-.lead > p:first-of-type, .editor h2 + p { margin-top: 1.4rem; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--copy); line-height: 1.65; max-width: 46ch }
+.lead > p:first-of-type { margin-top: 1.4rem; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--copy); line-height: 1.65; max-width: 46ch }
 .actions, .requirements, .quiet, .titlebar, .measure { display: flex; align-items: center }
 .actions { margin-top: 1.8rem; gap: .35rem 1.1rem; flex-wrap: wrap }
 .actions .button { min-height: 3.5rem; font-size: 1.05rem; padding-inline: 1.45rem }
 .quiet { color: var(--copy); gap: .45rem; min-height: 2.75rem; font-size: .955rem; text-decoration: none }
-.quiet span { font-size: 1.15rem }
 .quiet:hover { text-decoration: underline }
 .requirements { gap: .42rem; color: var(--muted); font-size: .875rem; margin-top: 1rem }
 .requirements svg { color: var(--link); stroke-width: 2.3 }
 .preview { width: min(100%, 31rem); margin-inline: auto; min-width: 0 }
-.window { background: var(--card); border: 1px solid var(--line); border-radius: 1.1rem; overflow: hidden; box-shadow: 0 10px 26px -18px #0915333d }
+.window { background: var(--card); border: 1px solid var(--line); border-radius: 1.1rem; overflow: hidden }
 .titlebar { position: relative; justify-content: center; min-height: 3.05rem; gap: .5rem; border-bottom: 1px solid var(--line); font-weight: 675; font-size: .91rem }
 .titlebar i { position: absolute; left: 1.1rem; width: .62rem; height: .62rem; border-radius: 50%; background: #ff6059; box-shadow: 1.05rem 0 #ffbd44, 2.1rem 0 #28c840 }
 .window .switcher { margin-block: .95rem }
@@ -27,41 +25,28 @@
 .window:has(:checked:not([value=news])) .news, .screens:has([value=review]:checked) .format { display: none }
 .window:has([value=invoice]:checked) .invoice, .window:has([value=bulletin]:checked) .bulletin,
 .screens:has([value=review]:checked) .review { display: block }
-figcaption { margin-top: .9rem; color: var(--muted); font-size: .84rem }
-
-/* Flat sections follow the same rhythm as WolfWave's product page. */
-.band, .editor, .start { padding-block: clamp(3rem, 5vw, 4.5rem) }
-.band { background: var(--surface) }
-.center { text-align: center }
-.kicker { display: inline-flex; gap: .65rem; align-items: center; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); color: var(--copy); padding: .48rem .8rem; text-transform: uppercase; font: 650 .75rem/1.45 var(--mono); letter-spacing: .1em }
-.kicker span { color: var(--link); background: var(--tint); border-radius: .32rem; padding: 0 .28rem; letter-spacing: .02em }
-h2 { font-size: clamp(2rem, 3.7vw, 3rem); line-height: 1.09 }
-.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; margin-top: 3.15rem }
-.features div { display: flex; align-items: start; flex-direction: column }
-.features svg { width: 1.6rem; height: 1.6rem; margin-bottom: .85rem; color: var(--link) }
-h3 { font-size: 1.27rem }
-.features p { margin-block: .55rem 1rem; font-size: 1.04rem; line-height: 1.7; color: var(--copy) }
-.features a, .editor > div a { display: inline-flex; gap: .5rem; align-items: center; font-weight: 620; text-decoration: none; font-size: .94rem; padding-block: .38rem }
-.features a { margin-top: auto }
-.features a:hover, .editor > div a:hover { text-decoration: underline }
-.editor h2 + p { font-size: 1.125rem; margin-bottom: 1rem }
+#features { background: var(--surface) }
+.editor, .faq, .start { padding-block: clamp(3rem, 6vw, 5.5rem) }
+h2 { font-size: clamp(2rem, 3.45vw, 2.85rem); line-height: 1.12 }
+.editor p { color: var(--copy); max-width: 44ch; margin-top: 1.25rem; font-size: 1.075rem; line-height: 1.7 }
+.editor h2 { max-width: 14ch }
 .screens > div { aspect-ratio: 880/680; display: grid; place-items: center }
-.screens a { display: block; cursor: zoom-in; border-radius: .95rem; border: 1px solid var(--line); overflow: hidden; box-shadow: 0 10px 28px -16px #09153335 }
+.screens a { display: block; cursor: zoom-in; border-radius: .95rem; border: 1px solid var(--line); overflow: hidden }
 .screens .review { display: none }
 .screens .switcher { margin-top: 1.25rem }
-.faq { max-width: 48rem }
-.faq .center { margin-bottom: 2rem }
-details { padding-inline: 1.35rem; background: var(--card); border: 1px solid var(--line); border-radius: .65rem; margin-top: .75rem }
-summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; cursor: pointer; list-style: none; font-size: 1.125rem; font-weight: 620; padding-block: 1rem; line-height: 1.45 }
+.faq { display: grid; grid-template-columns: 2fr 3fr; gap: 2rem }
+details { border-bottom: 1px solid var(--line) }
+summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; cursor: pointer; list-style: none; font-size: 1.125rem; font-weight: 580; padding-block: 1.25rem; line-height: 1.45 }
 summary::-webkit-details-marker { display: none }
-summary::after { content: "+"; color: var(--link); font-size: 1.5rem; font-weight: 450; line-height: 1 }
-details[open] summary::after { content: "−" }
-details:hover { border-color: var(--link) }
+summary::after { content: ""; width: .55rem; height: .55rem; flex: none; border: solid var(--link); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-right: .5rem }
+details[open] summary::after { transform: rotate(225deg) }
+summary:hover { color: var(--link) }
 details p { padding-bottom: 1.25rem; color: var(--copy); font-size: 1.05rem }
-.start img { margin: 0 auto 1.35rem; border-radius: 22.37% }
+.start { text-align: center; border-top: 1px dashed var(--line) }
+.start .strip { width: min(100%, 19rem); margin: 0 auto 2.25rem; padding-top: .6rem; transform: rotate(-2deg) }
 .start .actions, .start .requirements { justify-content: center }
 @media (prefers-reduced-motion: no-preference) {
-  .strip img, .screens a { animation: appear .22s ease-out }
+  .strip img { animation: appear .24s cubic-bezier(.16, 1, .3, 1) }
   @keyframes appear { from { opacity: .55; transform: translateY(-4px) } }
 }
 @media (max-width: 62rem) {
@@ -70,15 +55,10 @@ details p { padding-bottom: 1.25rem; color: var(--copy); font-size: 1.05rem }
   .lead > p:first-of-type { margin-inline: auto }
   .actions, .requirements { justify-content: center }
   .preview { text-align: left }
-  .features { gap: 1.4rem }
 }
 @media (max-width: 48rem) {
+  .editor, .faq { grid-template-columns: minmax(0,1fr); max-width: 34rem; gap: 1.5rem }
   .intro { padding-block: 2.25rem; gap: 1.45rem }
-  .features, .editor { grid-template-columns: 1fr; max-width: 32rem; margin-inline: auto }
-  .features { gap: 2.4rem; margin-top: 2rem }
-  .features p { margin-bottom: .45rem }
-  .editor { text-align: center }
-  .editor h2 + p { margin-inline: auto }
 }
 @media (max-width: 40rem) {
   .lead h1 { font-size: clamp(2rem, 9.6vw, 3.2rem) }
@@ -93,9 +73,7 @@ details p { padding-bottom: 1.25rem; color: var(--copy); font-size: 1.05rem }
   .window .strip { width: 72% }
   .measure { padding: .7rem .85rem; font-size: .79rem }
   .measure span:not(:first-of-type) { font-size: .74rem }
-  .editor h2 + p, summary { font-size: 1.05rem }
+  summary { font-size: 1.05rem }
   .faq { width: 90% }
-  details { padding-inline: 1rem }
-  .start h2 span { display: block }
   .start .actions { gap: .8rem }
 }

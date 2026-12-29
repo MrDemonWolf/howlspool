@@ -5,16 +5,19 @@
   color-scheme: light dark;
   --navy: #091533;
   --cyan: #0faced;
-  --ink: light-dark(var(--navy), #edf5ff);
-  --copy: light-dark(#30405b, #d4e0f0);
-  --muted: light-dark(#4b5c74, #b2c4db);
-  --link: light-dark(#006da5, #50caff);
-  --paper: light-dark(#fff, #091533);
-  --surface: light-dark(#f3f7fb, #101f40);
-  --card: light-dark(#fff, #182a4c);
-  --line: light-dark(#d4dfeb, #354968);
-  --tint: light-dark(#e3f3fc, #1b3a60);
+  --ink: light-dark(var(--navy), #ebf0f6);
+  --copy: light-dark(#30405b, #c6d0dc);
+  --muted: light-dark(#4b5c74, #aab9ca);
+  --link: light-dark(#006da5, #69cef6);
+  --paper: light-dark(#fff, #0e1623);
+  --surface: light-dark(#f3f7fb, #141f2e);
+  --card: light-dark(#fff, #1b293a);
+  --line: light-dark(#d4dfeb, #37485c);
+  --tint: light-dark(#e3f3fc, #18364b);
   --focus: light-dark(#005788, #88dfff);
+  --stock: light-dark(#fff, #ebe9df);
+  caret-color: var(--link);
+  scrollbar-color: var(--muted) var(--paper);
   --display: Montserrat, sans-serif;
   --mono: ui-monospace, Menlo, monospace;
   font: 100%/1.6 Roboto, sans-serif;
@@ -23,6 +26,7 @@
 }
 :root[data-theme=light] { color-scheme: light }
 :root[data-theme=dark] { color-scheme: dark }
+::selection { background: var(--cyan); color: var(--navy) }
 * { box-sizing: border-box }
 body, h1, h2, h3, p, figure { margin: 0 }
 img { display: block; max-width: 100%; height: auto }
@@ -96,10 +100,11 @@ dialog p { color: var(--muted); margin: .9rem 1.25rem .2rem; font-size: .89rem }
 .switcher label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 1 }
 .theme { margin: 0; flex-wrap: nowrap; border-radius: 2rem; padding: .16rem }
 .theme label { padding: 0; width: 1.95rem; height: 1.95rem; border-radius: 50% }
-.theme label:has(:checked) { background: var(--cyan); color: var(--navy); box-shadow: none }
-.stage { display: grid; place-items: center; background: radial-gradient(light-dark(#c7d9e8, #314769) .8px, transparent 1px) center / 14px 14px var(--surface) }
-.strip { position: relative; background: white; padding-bottom: .5rem; filter: drop-shadow(0 5px 8px #0915331c) }
-.strip::after { content: ""; position: absolute; inset: 100% 0 auto; height: 5px; background: linear-gradient(135deg, white 49%, transparent 51%) 50% 0 / 10px 100% repeat-x, linear-gradient(-135deg, white 49%, transparent 51%) 50% 0 / 10px 100% repeat-x }
+.theme label:has(:checked) { background: var(--tint); color: var(--link); box-shadow: inset 0 0 0 1px var(--link) }
+.stage { display: grid; place-items: center; background: radial-gradient(light-dark(#c7d9e8, #334354) .8px, transparent 1px) center / 14px 14px var(--surface) }
+.strip { position: relative; background: var(--stock); padding-bottom: .5rem; filter: drop-shadow(0 5px 8px #0915331c) }
+.strip img { mix-blend-mode: multiply }
+.strip::after { content: ""; position: absolute; inset: 100% 0 auto; height: 5px; background: linear-gradient(135deg, var(--stock) 49%, transparent 51%) 50% 0 / 10px 100% repeat-x, linear-gradient(-135deg, var(--stock) 49%, transparent 51%) 50% 0 / 10px 100% repeat-x }
 
 /* The four equal, 112-row swatches share one 384-dot raster. */
 .fonts { margin-block: 1.25rem; text-align: center }
@@ -113,7 +118,7 @@ dialog p { color: var(--muted); margin: .9rem 1.25rem .2rem; font-size: .89rem }
 
 /* Guides */
 .reader { display: grid; grid-template-columns: minmax(14rem, 16rem) minmax(0, 1fr); max-width: 94rem; margin-inline: auto }
-.sidebar { align-self: start; position: sticky; top: 0; padding: 1.15rem .8rem; border-right: 1px solid var(--line); height: calc(100dvh - 3.65rem); overflow: auto; background: light-dark(var(--paper), #08122c) }
+.sidebar { align-self: start; position: sticky; top: 0; padding: 1.15rem .8rem; border-right: 1px solid var(--line); height: calc(100dvh - 3.65rem); overflow: auto; background: light-dark(var(--paper), #0b121e) }
 .sidebar a, .sidebar strong { display: block; color: var(--copy); text-decoration: none; padding: .43rem .75rem; border-radius: .5rem; font-size: .95rem }
 .sidebar strong { color: var(--ink); margin-top: .65rem; font-weight: 665 }
 .sidebar a:hover { background: var(--tint) }
@@ -129,6 +134,15 @@ article h2 { border-top: 1px solid var(--line); margin-block: 2.2rem 1rem; paddi
 article h3 { margin-top: 1.75rem }
 article p, article li, .downloads p { color: var(--copy) }
 article p, article > img, article ul, article ol, article pre { margin-block: 1rem }
+@media screen {
+  .screens a:not(:hover, :focus-visible) img, article img:not(:hover), .samples img:not(:hover) {
+    filter: brightness(var(--image-light, 1));
+  }
+  :root[data-theme=dark] { --image-light: .84 }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) { --image-light: .84 }
+  }
+}
 article > p img { border: 1px solid var(--line); border-radius: .5rem; background: white }
 article strong { color: var(--ink); font-weight: 665 }
 article li { margin-block: .6rem }
@@ -168,7 +182,7 @@ td:first-child { font-weight: 580; min-width: 8rem }
 .downloads h2 { margin-block: 2.6rem 1.2rem }
 .samples { gap: 1.25rem }
 .samples section { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: .85rem; overflow: hidden; padding: 0 1.35rem 1.35rem }
-.samples img { background: white; width: calc(100% + 2.7rem); max-width: none; height: 15rem; object-fit: contain; border-bottom: 1px solid var(--line); padding: 1rem; margin: 0 -1.35rem 1.35rem }
+.samples img { background: var(--stock); width: calc(100% + 2.7rem); max-width: none; height: 15rem; object-fit: contain; border-bottom: 1px solid var(--line); padding: 1rem; margin: 0 -1.35rem 1.35rem }
 .samples p, .file p { margin-top: .45rem; font-size: .98rem }
 .samples p { margin-bottom: 1rem }
 .samples a { font-weight: 630; margin-top: auto }
