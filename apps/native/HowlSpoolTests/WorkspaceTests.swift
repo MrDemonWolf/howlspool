@@ -57,20 +57,29 @@ struct WorkspaceTests {
         let window = window(rules: TwitchRules(preferences: nil))
         defer { window.close() }
         let host = try #require(window.contentView)
+        var initialColumnWidth: CGFloat?
         for width in [1130, 760, 1130] {
             window.setContentSize(NSSize(width: width, height: 500))
             window.layoutIfNeeded()
             host.layoutSubtreeIfNeeded()
-            let split = try #require(splitView(in: host))
+            let split = try #require(firstView(NSSplitView.self, in: host))
             let sidebar = try #require(split.arrangedSubviews.first)
-            #expect(abs(sidebar.frame.width - WorkspaceSidebar.width) < 1)
+            // AppKit can add space around the SwiftUI list inside the split column.
+            let list = try #require(firstView(NSScrollView.self, in: sidebar))
+            #expect(abs(list.frame.width - WorkspaceSidebar.width) < 1,
+                    "List \(list.frame.width), column \(sidebar.frame.width) at window width \(width)")
+            if let initialColumnWidth {
+                #expect(abs(sidebar.frame.width - initialColumnWidth) < 1)
+            } else {
+                initialColumnWidth = sidebar.frame.width
+            }
         }
     }
 
-    private func splitView(in view: NSView) -> NSSplitView? {
-        if let split = view as? NSSplitView { return split }
+    private func firstView<V: NSView>(_ type: V.Type, in view: NSView) -> V? {
+        if let match = view as? V { return match }
         for child in view.subviews {
-            if let split = splitView(in: child) { return split }
+            if let match = firstView(type, in: child) { return match }
         }
         return nil
     }
