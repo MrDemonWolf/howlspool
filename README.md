@@ -149,17 +149,16 @@ Publishing remains a separate decision.
 
 Direct builds with a HowlSpool signing key check stable releases by default.
 Choose **HowlSpool → Use Nightly Builds** to opt in, then **Check for Updates…**.
-Turning nightlies off waits for a newer stable build. Local builds without
-a public key hide these controls.
+Turning nightlies off waits for a newer stable build. The public verification key is bundled in the app.
 
 - At 05:17 UTC the workflow checks main after CI passes by building
   and mounting a local disk image. It uploads nothing and uses no signing secrets.
 - For distribution, use a reviewed `vX.Y.Z` or `vX.Y.Z-nightly.N` tag on
   the tested main commit. Both require manual dispatch and protected
   `release` approval. Each archive uses UTC epoch seconds as its build number.
-- Set the repository variable `HOWLSPOOL_SPARKLE_PUBLIC_KEY` and keep the
-  matching exported Sparkle seed in the protected environment secret
-  `SPARKLE_PRIVATE_KEY`. That environment also holds `DEVELOPER_ID_CERT_P12`,
+- The public key in `Info.plist` matches the Keychain account
+  `com.mrdemonwolf.howlspool`. GitHub stores its exported seed in the
+  `SPARKLE_PRIVATE_KEY` Actions secret. The release environment needs `DEVELOPER_ID_CERT_P12`,
   `DEVELOPER_ID_CERT_PASSWORD`, `APPLE_ID` and `APPLE_APP_PASSWORD`.
   Never reuse another app's key.
 - When approved for publication, mark the stable release containing

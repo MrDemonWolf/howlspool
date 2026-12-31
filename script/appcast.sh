@@ -4,7 +4,7 @@ export LC_ALL=C
 
 # Only the protected release job receives the exported Sparkle seed.
 : "${SPARKLE_PRIVATE_KEY:?Missing Sparkle signing key}"
-: "${HOWLSPOOL_SPARKLE_PUBLIC_KEY:?Missing Sparkle public key}"
+public_key="$(plutil -extract SUPublicEDKey raw -o - apps/native/HowlSpool/Info.plist)"
 : "${DIST:?Missing verified release directory}"
 tool="$DIST/../build/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update"
 sign_update() {
@@ -26,7 +26,7 @@ if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
 fi
 shasum -a 256 -c "$file.sha256"
 signature="$(sign_update -p "$file")"
-swift - "$file" "$signature" "$HOWLSPOOL_SPARKLE_PUBLIC_KEY" <<'SWIFT'
+swift - "$file" "$signature" "$public_key" <<'SWIFT'
 import CryptoKit
 import Foundation
 let args = CommandLine.arguments

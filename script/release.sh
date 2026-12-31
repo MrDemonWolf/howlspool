@@ -18,10 +18,8 @@ if [[ -z "$client" && -z "${GITHUB_ACTIONS:-}" && -f apps/native/HowlSpool/Confi
 fi
 [[ "$client" =~ ^[A-Za-z0-9]{1,80}$ ]] || fail "Set the public HOWLSPOOL_TWITCH_CLIENT_ID."
 
-public_key="${HOWLSPOOL_SPARKLE_PUBLIC_KEY:-}"
-if [[ -n "$public_key" || "$mode" == notarize ]]; then
-  [[ "$public_key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || fail "Set the HowlSpool Sparkle public key."
-fi
+public_key="$(plutil -extract SUPublicEDKey raw -o - apps/native/HowlSpool/Info.plist)"
+[[ "$public_key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || fail "Invalid HowlSpool Sparkle public key."
 build_number="$(date -u +%s)"
 mkdir -p DerivedData
 work="$(mktemp -d "$PWD/DerivedData/Release.XXXXXX")"
@@ -35,7 +33,7 @@ fi
 xcodebuild -project apps/native/HowlSpool.xcodeproj -scheme HowlSpool \
   -configuration Release -destination 'generic/platform=macOS' -quiet \
   -derivedDataPath "$work/build" -archivePath "$archive" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-  CURRENT_PROJECT_VERSION="$build_number" HOWLSPOOL_SPARKLE_PUBLIC_KEY="$public_key" \
+  CURRENT_PROJECT_VERSION="$build_number" \
   COMPILER_INDEX_STORE_ENABLE=NO HOWLSPOOL_TWITCH_CLIENT_ID="$client" "${signing[@]}" archive
 if [[ "$mode" != check ]]; then
   xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/export" \

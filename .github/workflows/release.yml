@@ -16,9 +16,6 @@ on:
         type: boolean
         default: false
 
-env:
-  HOWLSPOOL_SPARKLE_PUBLIC_KEY: ${{ vars.HOWLSPOOL_SPARKLE_PUBLIC_KEY }}
-
 permissions:
   contents: read
   actions: read
@@ -102,12 +99,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require the update keys before Apple submission
+      - name: Require the update signing key before Apple submission
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           : "${SPARKLE_PRIVATE_KEY:?Missing Sparkle signing key}"
-          [[ "$HOWLSPOOL_SPARKLE_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]]
 
       - name: Prepare disposable signing keychain
         env:
